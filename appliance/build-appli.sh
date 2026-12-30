@@ -434,7 +434,7 @@ dpkg --compare-versions "$(chroot "$R" dpkg-query -W -f '${Version}' python3-sta
   || { echo "python3-starlette : correctifs de sécurité Debian (deb13u3) attendus" >&2; exit 1; }
 chroot "$R" /usr/sbin/klab-ctl version | grep -qxF "$V" || { echo "image : klab-ctl ne rend pas la version $V" >&2; exit 1; }
 chroot "$R" env -i PYTHONPATH=/usr/lib/klab-socle:/usr/lib/klab/app/_vendor python3 -B -P -s \
-  -c 'import klab_socle.configuration, klab_socle.portail, klab_socle.sauvegarde, yaml; print("klab_socle : ok")'
+  -c 'import klab_socle; from ksocle.appliance import moteur; import klab_socle.configuration, klab_socle.portail, klab_socle.sauvegarde, yaml; print("klab_socle : ok")'
 find "$H/usr/lib" -name __pycache__ -prune -exec rm -rf {} +
 
 echo "== image, empreinte, manifeste"
