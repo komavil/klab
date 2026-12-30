@@ -1,0 +1,4 @@
+# faux positif : clé privée factice (contenu « ZZZZ » / « YYYY ») du test du socle commun recopié dans l'appli, qui vérifie que
+# les différences de configuration masquent les secrets ; aucun secret (même entrée que socle-immuable/.gitleaksignore)
+35ca2d773cd804eb6ca51947849061670213e60b:appliance/socle-immuable/tests/test_config_arret_demarrage.py:private-key:300
+appliance/socle-immuable/tests/test_config_arret_demarrage.py:private-key:300

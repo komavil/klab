@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en" data-appli="klab">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>klab</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <script src="/static/socle/prefs.js"></script>
+  <link rel="stylesheet" href="/static/charte/charte.css">
+  <link rel="stylesheet" href="/static/socle/socle.css">
+  <link rel="stylesheet" href="/static/socle/aide.css">
+  <link rel="stylesheet" href="/static/socle/setup.css">
+  <link rel="stylesheet" href="/static/admin.css">
+</head>
+<body class="mode-plein">
+  <header class="topbar" id="topbar">
+    <a class="brand" href="#/tableau">
+      <img class="logo logo-s" src="/static/logo.svg" alt="" width="28" height="28">
+      <img class="logo logo-c" src="/static/logo-clair.svg" alt="" width="28" height="28">
+      <span class="product">klab</span>
+    </a>
+    <span class="host-chip"><span data-i18n="kl.barre_machine">appliance</span> <b class="mono" id="tb-machine">—</b></span>
+    <div class="topbar-spacer"></div>
+    <div class="tb-user-zone">
+      <button type="button" class="tb-user" id="tb-user" data-i18n-title="menu.utilisateur_connecte" title="Signed-in user" aria-haspopup="menu" aria-expanded="false" aria-controls="menu-user">
+        <span class="avatar" id="tb-avatar">?</span>
+        <span class="tb-ident"><span id="tb-nom">…</span><span class="tb-role" id="tb-role"></span></span>
+        <svg class="ico chevron" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg>
+      </button>
+      <div class="menu-user" id="menu-user" role="menu" hidden></div>
+    </div>
+  </header>
+  <div id="bandeau" class="bandeau-erreur" role="alert" hidden><span class="txt" id="bandeau-txt"></span></div>
+  <div class="shell" id="shell">
+    <nav class="sidenav" id="sidenav" data-i18n-aria-label="kl.nav_aria" aria-label="Navigation">
+      <div class="nav-group" id="nav-appliance"></div>
+      <div class="nav-group" id="nav-admin"></div>
+      <button type="button" class="nav-maj" id="nav-maj" hidden><span class="pastille-maj"></span><span id="nav-maj-txt"></span></button>
+      <div class="nav-foot" id="nav-foot"></div>
+    </nav>
+    <main class="main"><div id="app" class="page"></div></main>
+  </div>
+  <div id="plein" class="plein"><div class="chargement plein-attente"><span class="roue"></span></div></div>
+  <div id="toast" class="toast" role="status" hidden></div>
+  <script src="/static/i18n.js"></script>
+  <script src="/static/socle/i18n.js"></script>
+  <script src="/static/noyau.js"></script>
+  <script src="/static/socle/setup.js"></script>
+  <script src="/static/socle/aide.js"></script>
+  <script src="/static/socle/socle.js"></script>
+  <script src="/static/socle/voies.js"></script>
+  <script src="/ksocle/appliance/immuable.js"></script>
+  <script src="/static/klab.js"></script>
+  <script src="/static/ports-data.js"></script>
+  <script src="/static/ports-view.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>

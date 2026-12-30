@@ -1,0 +1,14 @@
+[Unit]
+Description=klab : rôle et base « klab » créés s'ils manquent (rôle sans superutilisateur)
+After=klab-postgres.service
+Requires=klab-postgres.service
+Before=klab-portail.service klab-worker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/klab-ctl pg-init
+TimeoutStartSec=180
+
+[Install]
+WantedBy=multi-user.target

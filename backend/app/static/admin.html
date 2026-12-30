@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="fr" data-appli="klab">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>klab</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<script src="socle/prefs.js"></script>
+<link rel="stylesheet" href="charte/charte.css">
+<link rel="stylesheet" href="socle/aide.css">
+<link rel="stylesheet" href="styles.css">
+<script src="socle/aide.js"></script>
+</head>
+<body data-page="admin" data-nav="admin" data-titre="titre.admin">
+<header class="topbar" id="topbar"></header>
+<div class="shell" id="shell">
+<nav class="sidenav" id="sidenav"></nav>
+<main class="main">
+<div class="page" id="adminMain">
+  <div class="ph">
+    <div class="ph-txt"><h1 data-i18n="adm.titre"></h1><div class="sub" data-i18n="adm.sub"></div></div>
+    <div class="ph-actions"><button type="button" class="btn" id="adminRefresh"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 5v5h-5"/><path d="M19.4 14.5A8 8 0 1 1 18 7.6L20 10"/></svg><span data-i18n="commun.actualiser"></span></button></div>
+  </div>
+
+  <div class="kpi-row admin-kpis">
+    <div class="kpi">
+      <div class="top" data-i18n="kpi.actifs"></div>
+      <div class="big" id="kpiActive">0</div>
+      <div class="quota-track" id="kpiActiveTrack" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-i18n-aria="kpi.quota_aria"><div class="quota-fill" id="kpiActiveBar"></div></div>
+      <div class="sub" id="kpiActiveSub"></div>
+    </div>
+    <div class="kpi">
+      <div class="top" data-i18n="kpi.file"></div>
+      <div class="big" id="kpiQueued">0</div>
+      <div class="sub" data-i18n="kpi.file_sub"></div>
+    </div>
+  </div>
+
+  <section class="card">
+    <div class="card-head"><h2 class="card-title" data-i18n="adm.sessions"></h2></div>
+    <div class="card-body flush"><div class="tbl-wrap">
+      <table class="tbl">
+        <thead><tr><th data-i18n="col.utilisateur"></th><th data-i18n="col.lab"></th><th data-i18n="col.vapp"></th><th data-i18n="col.rebond"></th><th data-i18n="col.statut"></th><th data-i18n="col.demarre"></th><th data-i18n="col.fin"></th><th><span class="sr" data-i18n="col.actions"></span></th></tr></thead>
+        <tbody id="adminSessions"></tbody>
+      </table>
+    </div></div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2 class="card-title" data-i18n="adm.file"></h2></div>
+    <div class="card-body flush"><div class="tbl-wrap">
+      <table class="tbl">
+        <thead><tr><th class="num" data-i18n="col.position"></th><th data-i18n="col.utilisateur"></th><th data-i18n="col.lab_demande"></th><th data-i18n="col.attente"></th><th><span class="sr" data-i18n="col.actions"></span></th></tr></thead>
+        <tbody id="adminQueue"></tbody>
+      </table>
+    </div></div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2 class="card-title"><span data-i18n="adm.labs"></span><small data-i18n="adm.labs_sub"></small></h2>
+      <div class="card-actions"><button type="button" class="btn btn-primary btn-sm" id="labCreateBtn"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg><span data-i18n="adm.nouveau"></span></button></div>
+    </div>
+    <div class="card-body flush"><div class="tbl-wrap">
+      <table class="tbl">
+        <thead><tr><th data-i18n="col.cle"></th><th data-i18n="col.titre"></th><th data-i18n="col.categorie"></th><th data-i18n="col.marque"></th><th class="num" data-i18n="col.box"></th><th data-i18n="col.source"></th><th><span class="sr" data-i18n="col.actions"></span></th></tr></thead>
+        <tbody id="adminLabs"></tbody>
+      </table>
+    </div></div>
+  </section>
+</div>
+</main>
+</div>
+
+<!-- Fenêtre d'édition / de création d'un lab -->
+<div class="voile voile-dlg" id="labVoile" hidden></div>
+<div class="dlg dlg-large dlg-lab" id="labModal" role="dialog" aria-modal="true" aria-labelledby="labModalTitle" hidden>
+  <div class="dlg-tete"><h2 id="labModalTitle" data-i18n="lm.nouveau"></h2><button type="button" class="btn-fermer" id="labModalClose" data-i18n-title="commun.fermer_echap" data-i18n-aria="commun.fermer">×</button></div>
+  <div class="dlg-corps" id="labModalBody">
+    <div class="note note-danger" id="labFormErr" role="alert" hidden></div>
+    <form id="labForm" class="form-pile" autocomplete="off" novalidate>
+      <fieldset class="groupe"><legend data-i18n="lm.general"></legend>
+        <div class="form-3">
+          <div class="champ champ-large"><label for="f-lab_id" data-i18n="lm.f_cle"></label>
+            <input class="input mono" id="f-lab_id" name="lab_id" list="tmplList" required data-i18n-ph="ph.cle">
+            <datalist id="tmplList"></datalist>
+            <div class="aide" data-i18n="lm.f_cle_aide"></div></div>
+          <div class="champ"><label for="f-title" data-i18n="lm.f_titre"></label><input class="input" id="f-title" name="title" required></div>
+          <div class="champ"><label for="f-category_label" data-i18n="lm.f_cat_lib"></label><input class="input" id="f-category_label" name="category_label"></div>
+          <div class="champ"><label for="f-brand" data-i18n="lm.f_marque"></label><input class="input" id="f-brand" name="brand"></div>
+          <div class="champ"><label for="f-icon" data-i18n="lm.f_icone"></label><select class="input" id="f-icon" name="icon"></select></div>
+          <div class="champ"><label for="f-accent" data-i18n="lm.f_accent"></label><select class="input" id="f-accent" name="accent"></select></div>
+          <div class="champ"><label for="f-wallpaper" data-i18n="lm.f_fond"></label><input class="input" id="f-wallpaper" name="wallpaper" value="generic"></div>
+          <div class="champ"><label for="f-categories" data-i18n="lm.f_cats"></label><input class="input" id="f-categories" name="categories" data-i18n-ph="ph.cats"><div class="aide" data-i18n="lm.virgules"></div></div>
+          <div class="champ"><label for="f-rebond_domain" data-i18n="lm.f_domaine"></label><input class="input" id="f-rebond_domain" name="rebond_domain" data-i18n-ph="ph.domaine"><div class="aide" data-i18n="lm.optionnel"></div></div>
+          <div class="champ champ-large"><label for="f-chips" data-i18n="lm.f_chips"></label><input class="input" id="f-chips" name="chips" data-i18n-ph="ph.chips"><div class="aide" data-i18n="lm.f_chips_aide"></div></div>
+          <div class="champ champ-large"><label for="f-groups" data-i18n="lm.f_groupes"></label><input class="input" id="f-groups" name="groups" data-i18n-ph="ph.groupes"><div class="aide" data-i18n="lm.f_groupes_aide"></div></div>
+        </div>
+      </fieldset>
+
+      <fieldset class="groupe"><legend data-i18n="lm.dimensions"></legend>
+        <div class="specs-grid">
+          <div class="champ"><label for="f-spec_vms" data-i18n="spec.vms"></label><input class="input" id="f-spec_vms" name="spec_vms" type="number" min="0" step="1"></div>
+          <div class="champ"><label for="f-spec_vcpu" data-i18n="spec.vcpu"></label><input class="input" id="f-spec_vcpu" name="spec_vcpu" type="number" min="0" step="1"></div>
+          <div class="champ"><label for="f-spec_ram_gb" data-i18n="spec.ram_gb"></label><input class="input" id="f-spec_ram_gb" name="spec_ram_gb" type="number" min="0" step="1"></div>
+          <div class="champ"><label for="f-spec_storage_gb" data-i18n="spec.storage_gb"></label><input class="input" id="f-spec_storage_gb" name="spec_storage_gb" type="number" min="0" step="1"></div>
+          <div class="champ"><label for="f-spec_lease_h" data-i18n="spec.lease_h"></label><input class="input" id="f-spec_lease_h" name="spec_lease_h" type="number" min="0" step="1"></div>
+        </div>
+      </fieldset>
+
+      <fieldset class="groupe"><legend data-i18n="lm.textes"></legend>
+        <div class="form-pile">
+          <div class="champ"><label for="f-short" data-i18n="lm.f_resume"></label><textarea class="input" id="f-short" name="short" rows="2"></textarea></div>
+          <div class="champ"><label for="f-description" data-i18n="lm.f_desc"></label><textarea class="input" id="f-description" name="description" rows="3"></textarea></div>
+          <div class="champ"><label for="f-documentation" data-i18n="lm.f_doc"></label><textarea class="input mono" id="f-documentation" name="documentation" rows="6"></textarea><div class="aide" data-i18n="lm.f_doc_aide"></div></div>
+        </div>
+      </fieldset>
+
+      <fieldset class="groupe" id="boxesZone"><legend data-i18n="lm.box"></legend>
+        <div class="note boxes-note"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.8h.01"/></svg><span data-i18n-html="lm.box_note"></span></div>
+        <div class="box-row box-row-head" aria-hidden="true">
+          <span data-i18n="lm.c_role"></span><span data-i18n="lm.c_nom"></span><span data-i18n="lm.c_ip"></span><span data-i18n="lm.c_user"></span><span data-i18n="lm.c_proto"></span><span data-i18n="lm.c_env"></span><span></span>
+        </div>
+        <div id="boxList"></div>
+        <div class="boxes-pied"><button type="button" class="btn btn-sm" id="boxAdd"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg><span data-i18n="lm.box_ajouter"></span></button></div>
+      </fieldset>
+    </form>
+  </div>
+  <div class="dlg-pied btn-ligne">
+    <button type="button" class="btn btn-ghost" id="labCancel" data-i18n="commun.annuler"></button>
+    <button type="button" class="btn btn-primary" id="labSave" data-i18n="commun.enregistrer"></button>
+  </div>
+</div>
+
+<template id="boxRowTpl">
+  <div class="box-row">
+    <input class="input b-role" data-i18n-ph="ph.role" data-i18n-aria="lm.c_role">
+    <input class="input b-name" data-i18n-ph="ph.nom" data-i18n-aria="lm.c_nom">
+    <input class="input mono b-ip" data-i18n-ph="ph.ip" data-i18n-aria="lm.c_ip">
+    <input class="input b-user" data-i18n-ph="ph.user" data-i18n-aria="lm.c_user">
+    <select class="input b-proto" data-i18n-aria="lm.c_proto"></select>
+    <input class="input mono b-pwdenv" data-i18n-ph="ph.env" data-i18n-aria="lm.c_env">
+    <button type="button" class="btn btn-danger btn-sm box-del" data-i18n-title="box.retirer" data-i18n-aria="box.retirer"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6.5h16M9.5 6.5V4.5h5v2M6 6.5l1 13h10l1-13M10 10.5v6M14 10.5v6"/></svg></button>
+  </div>
+</template>
+
+<!-- Ligne rebond : fixe (première ligne, non supprimable). Mêmes colonnes que les box, mais mot de passe RDP saisi
+     directement (champ masqué) au lieu d'un nom de variable. Rôle et protocole fixes, IP relue depuis VCD. -->
+<template id="rebondRowTpl">
+  <div class="box-row box-row-rebond">
+    <input class="input rb-role" value="rebond" readonly data-i18n-title="rb.role_t" data-i18n-aria="rb.role_t">
+    <input class="input rb-name" data-i18n-ph="ph.rb_nom" data-i18n-title="rb.nom_t" data-i18n-aria="rb.nom_t">
+    <input class="input mono rb-ip" data-i18n-ph="ph.rb_ip" readonly data-i18n-title="rb.ip_t" data-i18n-aria="rb.ip_t">
+    <input class="input rb-user" data-i18n-ph="ph.rb_user" autocomplete="off" data-i18n-title="rb.user_t" data-i18n-aria="rb.user_t">
+    <input class="input rb-proto" value="RDP" readonly data-i18n-title="rb.proto_t" data-i18n-aria="rb.proto_t">
+    <input class="input rb-pass" type="password" data-i18n-ph="ph.rb_pass" autocomplete="new-password" data-i18n-title="rb.pass_t" data-i18n-aria="rb.pass_t">
+    <span class="rb-lock" data-i18n-title="rb.verrou"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="11" width="14" height="9" rx="1.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>
+  </div>
+</template>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

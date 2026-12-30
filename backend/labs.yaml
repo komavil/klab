@@ -1,0 +1,13 @@
+# klab — métadonnées des labs livrées avec l'application : aucune, chaque site a ses propres vApp templates.
+# Un lab se décrit depuis l'administration du portail (enregistré dans labs-overrides.yaml, gardé par les mises à jour
+# et les sauvegardes). Format et exemple : labs.example.yaml.
+
+defaults:
+  # rôle rebond commun à tous les labs : adresse relue depuis VCD, mot de passe dans une variable d'environnement
+  rebond:
+    vm_role: rebond
+    access_user: "Administrateur"
+    pwd_env: "KLAB_REBOND_RDP_PASSWORD"
+    access_proto: "RDP"
+
+labs: {}

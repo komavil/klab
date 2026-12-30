@@ -1,0 +1,49 @@
+[Unit]
+Description=klab : guacd 1.5.5 (FreeRDP 2.11.5, image amont guacamole/guacd figée en lecture seule ; 127.0.0.1:4822)
+After=network-online.target
+Wants=network-online.target
+OnFailure=klab-echec.service
+
+[Service]
+# racine de l'image amont guacamole/guacd:1.5.5 (Alpine), extraite à la construction par empreinte, dans l'image
+# système en lecture seule ; guacd y tourne sous un compte sans privilège, /tmp et HOME privés en RAM
+RootDirectory=/usr/lib/klab/guacd
+MountAPIVFS=yes
+User=klab-guacd
+Group=klab-guacd
+Environment=LD_LIBRARY_PATH=/opt/guacamole/lib
+Environment=LC_ALL=C.UTF-8
+Environment=HOME=/tmp
+ExecStart=/opt/guacamole/sbin/guacd -b 127.0.0.1 -l 4822 -L info -f
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+NoExecPaths=/
+ExecPaths=/opt/guacamole /lib /usr/lib
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+ProtectProc=invisible
+PrivateIPC=yes
+UMask=0077
+Restart=on-failure
+RestartSec=3
+MemoryMax=30%
+TasksMax=1024
+
+[Install]
+WantedBy=multi-user.target

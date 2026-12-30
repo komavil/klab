@@ -1,0 +1,53 @@
+[Unit]
+Description=klab : base PostgreSQL 17 (sessions de lab, accès aux machines ; socket Unix seulement, aucun port réseau)
+After=klab-premier.service
+Requires=klab-premier.service
+ConditionPathExists=/var/lib/klab/pgdata/PG_VERSION
+OnFailure=klab-echec.service
+
+[Service]
+Type=notify
+User=postgres
+Group=postgres
+ExecStart=/usr/lib/postgresql/17/bin/postgres -D /var/lib/klab/pgdata -c config_file=/usr/lib/klab/conf/postgresql.conf
+RuntimeDirectory=klab-pg
+RuntimeDirectoryMode=0755
+ReadWritePaths=/var/lib/klab/pgdata
+RestrictAddressFamilies=AF_UNIX
+IPAddressDeny=any
+NoExecPaths=/
+ExecPaths=/usr/lib/postgresql /usr/lib/x86_64-linux-gnu /lib/x86_64-linux-gnu /lib64
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+ProtectProc=invisible
+PrivateIPC=yes
+UMask=0077
+KillMode=mixed
+KillSignal=SIGINT
+TimeoutStartSec=300
+# le socle laisse 300 s à l'arrêt de tous les services pendant un remplacement à chaud
+TimeoutStopSec=240
+Restart=on-failure
+RestartSec=3
+MemoryMax=30%
+OOMScoreAdjust=-200
+
+[Install]
+WantedBy=multi-user.target

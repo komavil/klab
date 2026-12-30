@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="fr" data-appli="klab">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>klab</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<script src="socle/prefs.js"></script>
+<link rel="stylesheet" href="charte/charte.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body class="rdp-body" data-titre="titre.rdp">
+
+  <div class="rdp-bar">
+    <span class="point reco" id="connDot"></span>
+    <span class="titre" id="connTitle" data-i18n="rdp.connexion_rebond"></span>
+    <span class="espace"></span>
+    <button type="button" class="rdp-btn" id="ctrlAltDel" data-i18n="rdp.ctrl_alt_del"></button>
+    <button type="button" class="rdp-btn" id="fsBtn" data-i18n="rdp.plein"></button>
+    <button type="button" class="rdp-btn" id="closeBtn" data-i18n="rdp.fermer"></button>
+  </div>
+
+  <div class="rdp-screen" id="screen">
+    <div id="display"></div>
+    <div class="rdp-status" id="status" role="status" aria-live="polite">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2.5" y="4" width="19" height="13" rx="1.5"/><path d="M8 20.5h8M12 17v3.5"/></svg>
+      <h2 id="statusTitle" data-i18n="rdp.ouverture"></h2>
+      <p id="statusText" data-i18n="rdp.negociation"></p>
+    </div>
+  </div>
+
+<script src="i18n.js"></script>
+<script src="rdp.js"></script>
+</body>
+</html>

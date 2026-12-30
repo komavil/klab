@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="fr" data-appli="klab">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>klab</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<script src="socle/prefs.js"></script>
+<link rel="stylesheet" href="charte/charte.css">
+<link rel="stylesheet" href="socle/aide.css">
+<link rel="stylesheet" href="styles.css">
+<script src="socle/aide.js"></script>
+</head>
+<body data-page="lab" data-nav="catalogue" data-titre="titre.lab">
+<header class="topbar" id="topbar"></header>
+<div class="shell" id="shell">
+<nav class="sidenav" id="sidenav"></nav>
+<main class="main">
+<div class="page">
+  <nav class="fil" data-i18n-aria="fil.aria"><a href="index.html" data-i18n="nav.catalogue"></a><span class="chev" aria-hidden="true">›</span><span id="labCrumb" data-i18n="lab.inconnu"></span></nav>
+  <div class="ph">
+    <div class="ph-txt ph-ico"><span id="labIco"></span><div><h1 id="labTitle" data-i18n="lab.inconnu"></h1><div class="sub" id="labSub"></div></div></div>
+  </div>
+
+  <div class="lab-detail" id="labDetail">
+    <div class="lab-detail-main">
+      <div class="note note-warn" id="maintBanner" role="status" hidden></div>
+      <section class="card">
+        <div class="card-head"><h2 class="card-title" data-i18n="lab.description"></h2></div>
+        <div class="card-body">
+          <p class="lab-texte" id="labDesc"></p>
+          <div class="chips" id="labChips"></div>
+        </div>
+      </section>
+    </div>
+    <aside class="card sticky-aside">
+      <div class="card-head"><h2 class="card-title" data-i18n="lab.caracteristiques"></h2></div>
+      <div class="card-body">
+        <ul class="specs" id="labSpecs"></ul>
+        <div class="demarrer-zone">
+          <button type="button" class="btn btn-primary btn-grand btn-block" id="startBtn"></button>
+          <p class="aide centre" data-i18n="lab.note_demarrer"></p>
+        </div>
+        <div class="maint-admin" id="maintAdmin" hidden>
+          <button type="button" class="btn btn-block" id="maintToggle"></button>
+          <p class="aide centre" data-i18n="lab.maint_note"></p>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+</main>
+</div>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

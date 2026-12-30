@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="fr" data-appli="klab">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>klab</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<script src="socle/prefs.js"></script>
+<link rel="stylesheet" href="charte/charte.css">
+<link rel="stylesheet" href="socle/aide.css">
+<link rel="stylesheet" href="styles.css">
+<script src="socle/aide.js"></script>
+</head>
+<body data-page="sessions" data-nav="sessions" data-titre="titre.sessions">
+<header class="topbar" id="topbar"></header>
+<div class="shell" id="shell">
+<nav class="sidenav" id="sidenav"></nav>
+<main class="main">
+<div class="page">
+  <div class="ph">
+    <div class="ph-txt"><h1 id="sessTitre" data-i18n="sess.titre"></h1><div class="sub" id="sessSub" data-i18n="sess.sub"></div></div>
+    <div class="ph-actions"><button type="button" class="btn" id="sessRefresh"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 5v5h-5"/><path d="M19.4 14.5A8 8 0 1 1 18 7.6L20 10"/></svg><span data-i18n="commun.actualiser"></span></button></div>
+  </div>
+
+  <section class="card" id="encours">
+    <div class="card-head"><h2 class="card-title" data-i18n="sess.encours"></h2></div>
+    <div class="card-body flush"><div class="tbl-wrap">
+      <table class="tbl">
+        <thead><tr><th data-i18n="col.lab"></th><th data-i18n="col.statut"></th><th data-i18n="col.vapp"></th><th data-i18n="col.rebond"></th><th data-i18n="col.demarre"></th><th data-i18n="col.fin"></th><th><span class="sr" data-i18n="col.actions"></span></th></tr></thead>
+        <tbody id="sessActive"></tbody>
+      </table>
+    </div></div>
+  </section>
+
+  <section class="card" id="historique" hidden>
+    <div class="card-head"><h2 class="card-title" data-i18n="hist.liste"></h2></div>
+    <div class="card-body flush"><div class="tbl-wrap">
+      <table class="tbl">
+        <thead><tr><th data-i18n="col.lab"></th><th data-i18n="col.statut"></th><th data-i18n="col.vapp"></th><th data-i18n="col.rebond"></th><th data-i18n="col.demarre"></th><th data-i18n="col.detruit"></th></tr></thead>
+        <tbody id="sessHistory"></tbody>
+      </table>
+    </div></div>
+  </section>
+</div>
+</main>
+</div>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

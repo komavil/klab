@@ -1,0 +1,9 @@
+{
+ "appli": "klab",
+ "label": "KLAB",
+ "logo": [
+  "../../backend/app/static_admin/logo-clair.svg",
+  "../../backend/app/static_admin/logo.svg",
+  "../../backend/app/static_admin/logo.svg"
+ ]
+}

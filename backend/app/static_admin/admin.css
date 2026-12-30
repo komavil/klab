@@ -1,0 +1,116 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later
+   klab — compléments de la charte commune (charte/charte.css) pour l'interface d'administration de l'appliance.
+   Mêmes variables (--surface, --text, --cyan…), thèmes sombre et clair ; aucune police ni ressource externe. */
+
+/* logo : signe pour fond sombre (logo.svg) ou clair (logo-clair.svg) ; la barre du haut reste noire */
+.brand .logo, .marque .logo { width: 28px; height: 28px; display: block; background: none; }
+:root:not([data-theme="clair"]) img.logo-c, :root[data-theme="clair"] img.logo-s { display: none; }
+:root[data-theme="clair"] :is(.topbar, .setup-marque) img.logo-s { display: block; }
+:root[data-theme="clair"] :is(.topbar, .setup-marque) img.logo-c { display: none; }
+.marque-lg .logo { width: 48px; height: 48px; }
+.kl-marque-sous { font-size: 13px; color: var(--text-2); border-left: 1px solid var(--line); padding-left: 12px; align-self: center; }
+.marque-lg .kl-marque-sous { font-size: 16px; }
+
+/* utilitaires */
+.kl-espace { margin-top: 16px; }
+.kl-pad { padding: 12px 18px 4px; margin: 0; }
+.kl-sous-titre { margin: -6px 0 14px; font-size: 13.5px; }
+.kl-gauche { justify-content: flex-start; }
+.kl-sr, .kl-hors-ecran { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.kl-coupe { word-break: break-all; }
+.kl-liste { margin: 6px 0 0; padding-left: 20px; line-height: 1.6; }
+.note .kl-liste { margin: 0; }
+.kl-objet { font-size: 14px; color: var(--text); margin: 0 0 4px; }
+.kl-nouveau { color: var(--ok); }
+/* Système immuable, carte « Données et configuration » : état (pastille), valeur, puis une ligne d'explication */
+.kl-lie { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 10px; text-align: right; }
+.kl-lie .kl-lie-aide { flex: 1 1 100%; color: var(--text-2); font-size: 13px; }
+.specs .v .btn-sm { margin-left: 6px; }
+.nowrap { white-space: nowrap; }
+
+/* empilement des cartes et des grilles */
+:is(.card, .grille, .kl-espace, .note) + :is(.card, .grille) { margin-top: 16px; }
+.grille > :is(.card, .grille) { margin-top: 0; }
+.tbl td.num { white-space: nowrap; }
+
+/* choix de fichiers */
+.kl-lib { font-size: 13px; color: var(--text-2); }
+.kl-fichier { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 6px; }
+.kl-fichier label.btn { cursor: pointer; }
+.kl-fichier input:focus-visible + label { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.kl-noms { font-size: 13px; color: var(--text); word-break: break-all; }
+
+/* indicateurs : six tuiles */
+.kpi-row.kl-kpi6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.kl-kpi6 .kpi .big { font-size: 24px; }
+@media (max-width: 1400px) { .kpi-row.kl-kpi6 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 860px) { .kpi-row.kl-kpi6 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* occupation */
+.kl-occ { display: inline-flex; align-items: center; gap: 10px; }
+.kl-barre { width: 120px; height: 8px; border: 0; border-radius: 4px; background: var(--surface-3); overflow: hidden; appearance: none; vertical-align: middle; }
+.kl-barre::-webkit-progress-bar { background: var(--surface-3); border-radius: 4px; }
+.kl-barre::-webkit-progress-value { background: var(--cyan); border-radius: 4px; }
+.kl-barre::-moz-progress-bar { background: var(--cyan); border-radius: 4px; }
+.kl-barre.haut::-webkit-progress-value { background: var(--warn); }
+.kl-barre.haut::-moz-progress-bar { background: var(--warn); }
+.kl-progs { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.kl-prog { display: grid; grid-template-columns: minmax(0, 1fr) 140px auto; gap: 10px; align-items: center; font-size: 12.5px; }
+.kl-prog .kl-barre { width: 100%; }
+.kl-recus { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.kl-recus li { display: flex; align-items: center; gap: 8px; }
+.kl-recus .ico { color: var(--ok); }
+
+/* portail : groupes repliables, barre d'enregistrement */
+details.kl-groupe { margin-top: 12px; }
+details.kl-groupe > summary { cursor: pointer; list-style: none; }
+details.kl-groupe > summary::-webkit-details-marker { display: none; }
+details.kl-groupe > summary::before { content: ''; width: 8px; height: 8px; border-right: 2px solid var(--text-2); border-bottom: 2px solid var(--text-2); transform: rotate(-45deg); margin-right: 4px; transition: transform .15s; }
+details.kl-groupe[open] > summary::before { transform: rotate(45deg); }
+details.kl-groupe:not([open]) > summary { border-bottom: 0; }
+.kl-portail .kl-large { grid-column: 1 / -1; }
+.kl-portail textarea.input { min-height: 90px; resize: vertical; font-size: 12.5px; }
+.kl-champ-case { justify-content: flex-end; }
+.kl-empreinte { overflow-wrap: anywhere; }
+.kl-barre-enreg { position: relative; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 16px;
+  padding: 12px 18px; background: var(--surface); border: 1px solid var(--line-soft); border-radius: var(--r); box-shadow: var(--shadow-card); }
+.kl-barre-enreg.sale { position: sticky; bottom: 0; z-index: 5; border-color: var(--warn-border); background: linear-gradient(var(--warn-bg), var(--warn-bg)), var(--surface); }
+.kl-barre-etat { flex: 1; font-size: 13px; color: var(--text-2); }
+.kl-barre-enreg.sale .kl-barre-etat { color: var(--text); font-weight: 500; }
+.kl-portail th[scope="row"] { font-weight: 400; }
+.kl-portail .tbl .input { min-width: 180px; }
+.kl-portail .input.mono, .kl-portail textarea.mono { font-family: var(--mono); }
+
+/* confirmation et fenêtres larges */
+.kl-dlg .dlg-corps { padding: 18px 20px; overflow: auto; }
+.kl-machine { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 12px; background: var(--surface-2); border: 1px solid var(--line-soft); border-radius: 2px; font-size: 13.5px; }
+.kl-machine .k { color: var(--text-2); }
+.kl-machine b { font-size: 15px; color: var(--text-strong); }
+.kl-dlg .tbl-wrap { max-height: 260px; overflow: auto; }
+code.secret { font-size: 15px; letter-spacing: .5px; padding: 2px 8px; background: var(--console); color: var(--console-text); border: 1px solid var(--line-soft); border-radius: 2px; }
+
+/* choix (source, portée) */
+.kl-radios { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.kl-radios legend { font-size: 13px; color: var(--text-2); margin-bottom: 6px; padding: 0; }
+.kl-portee { align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line-soft); border-radius: 2px; }
+.kl-portee > span { display: flex; flex-direction: column; gap: 2px; }
+.kl-portee b { color: var(--text); font-weight: 500; }
+
+/* journal de mise à jour */
+.code pre.kl-journal { max-height: 280px; overflow: auto; padding-right: 12px; }
+
+/* schéma de la chaîne de démarrage */
+.kl-schema-z { overflow-x: auto; }
+.kl-schema { width: 100%; max-width: 900px; min-width: 620px; height: auto; display: block; margin: 0 auto; }
+.kl-schema .boite { fill: var(--surface-2); stroke: var(--line); stroke-width: 1; }
+.kl-schema .on .boite { fill: var(--cyan-bg); stroke: var(--cyan); stroke-width: 1.5; }
+.kl-schema .cadre { fill: none; stroke: var(--line-strong); stroke-dasharray: 5 4; }
+.kl-schema .lien { fill: none; stroke: var(--line-strong); stroke-width: 1.5; }
+.kl-schema .lien.tiret { stroke-dasharray: 4 4; }
+.kl-schema text { font-family: var(--font); }
+.kl-schema .t-petit { fill: var(--text-2); font-size: 12px; }
+.kl-schema .t-grand { fill: var(--text); font-size: 14px; font-family: var(--mono); }
+.kl-schema .t-etiq { fill: var(--text-2); font-size: 12px; font-weight: 600; letter-spacing: .4px; }
+.kl-schema .on .t-etiq { fill: var(--cyan); }
+
+@media (max-width: 1100px) { .kl-prog { grid-template-columns: minmax(0, 1fr); } }

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="fr" data-appli="klab">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>klab</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<script src="socle/prefs.js"></script>
+<link rel="stylesheet" href="charte/charte.css">
+<link rel="stylesheet" href="socle/aide.css">
+<link rel="stylesheet" href="styles.css">
+<script src="socle/aide.js"></script>
+</head>
+<body data-page="catalog" data-nav="catalogue" data-titre="titre.catalogue">
+<header class="topbar" id="topbar"></header>
+<div class="shell" id="shell">
+<nav class="sidenav" id="sidenav"></nav>
+<main class="main">
+<div class="page">
+  <div class="ph">
+    <div class="ph-txt"><h1 data-i18n="cat.titre"></h1><div class="sub" data-i18n="cat.sub"></div></div>
+    <div class="ph-actions">
+      <div class="seg" id="viewToggle" role="group" data-i18n-aria="cat.vue_aria">
+        <button type="button" data-view="cards" aria-pressed="true" data-i18n-title="cat.vue_cartes_t"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="4" y="4" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1"/></svg><span data-i18n="cat.vue_cartes"></span></button>
+        <button type="button" data-view="list" aria-pressed="false" data-i18n-title="cat.vue_liste_t"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg><span data-i18n="cat.vue_liste"></span></button>
+      </div>
+      <a href="index.html" class="btn"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 5v5h-5"/><path d="M19.4 14.5A8 8 0 1 1 18 7.6L20 10"/></svg><span data-i18n="commun.actualiser"></span></a>
+    </div>
+  </div>
+
+  <div class="note" id="catalogBanner"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.8h.01"/></svg><span data-i18n="cat.info"></span></div>
+
+  <div class="catalog-layout">
+    <div class="lab-grid" id="labGrid" aria-live="polite"></div>
+    <aside class="card filter-aside" aria-labelledby="filtresTitre">
+      <div class="card-head">
+        <h2 class="card-title" id="filtresTitre" data-i18n="cat.filtres"></h2>
+        <button type="button" class="btn btn-ghost btn-sm" id="clearFilters" disabled data-i18n="cat.effacer"></button>
+      </div>
+      <div class="card-body">
+        <div class="filter-group">
+          <div class="filter-lib" data-i18n="cat.categorie"></div>
+          <div class="tag-chips" id="catChips"></div>
+        </div>
+        <div class="filter-group">
+          <div class="filter-lib" data-i18n="cat.marque"></div>
+          <div class="tag-chips" id="brandChips"></div>
+        </div>
+        <div class="filter-match">
+          <span id="matchCount"></span>
+          <div class="seg seg-sm" id="filterLogic" role="group" data-i18n-aria="cat.combinaison">
+            <button type="button" class="on" data-logic="or" aria-pressed="true" data-i18n="cat.ou"></button>
+            <button type="button" data-logic="and" aria-pressed="false" data-i18n="cat.et"></button>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+</main>
+</div>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

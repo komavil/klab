@@ -1,0 +1,326 @@
+{
+ "bomFormat": "CycloneDX",
+ "specVersion": "1.5",
+ "version": 1,
+ "metadata": {
+  "component": {
+   "type": "application",
+   "name": "klab",
+   "bom-ref": "klab"
+  }
+ },
+ "vulnerabilities": [
+  {
+   "id": "CVE-2026-102266",
+   "analysis": {
+    "state": "not_affected",
+    "justification": "code_not_reachable",
+    "detail": "Vérification du jeton OIDC par klab (backend/app/auth.py, correctif du 2026-12-29) : seul RS256 est admis et les clés sont filtrées par famille RSA : aucun chemin HMAC."
+   },
+   "affects": [
+    {
+     "ref": "pkg:deb/debian/pyjwt@2.10.1-2%2Bdeb13u1"
+    }
+   ]
+  },
+  {
+   "id": "CVE-2026-102268",
+   "analysis": {
+    "state": "not_affected",
+    "justification": "code_not_reachable",
+    "detail": "Vérification du jeton OIDC par klab (backend/app/auth.py, correctif du 2026-12-29) : seul RS256 est admis et les clés sont filtrées par famille RSA : aucun chemin HMAC."
+   },
+   "affects": [
+    {
+     "ref": "pkg:deb/debian/pyjwt@2.10.1-2%2Bdeb13u1"
+    }
+   ]
+  },
+  {
+   "id": "CVE-2026-102271",
+   "analysis": {
+    "state": "not_affected",
+    "justification": "code_not_reachable",
+    "detail": "Vérification du jeton OIDC par klab (backend/app/auth.py, correctif du 2026-12-29) : seul RS256 est admis et les clés sont filtrées par famille RSA : aucun chemin HMAC."
+   },
+   "affects": [
+    {
+     "ref": "pkg:deb/debian/pyjwt@2.10.1-2%2Bdeb13u1"
+    }
+   ]
+  },
+  {
+   "id": "CVE-2026-102272",
+   "analysis": {
+    "state": "not_affected",
+    "justification": "code_not_reachable",
+    "detail": "Vérification du jeton OIDC par klab (backend/app/auth.py, correctif du 2026-12-29) : seul RS256 est admis et les clés sont filtrées par famille RSA : aucun chemin HMAC."
+   },
+   "affects": [
+    {
+     "ref": "pkg:deb/debian/pyjwt@2.10.1-2%2Bdeb13u1"
+    }
+   ]
+  },
+  {
+   "id": "CVE-2026-102273",
+   "analysis": {
+    "state": "not_affected",
+    "justification": "code_not_reachable",
+    "detail": "Vérification du jeton OIDC par klab (backend/app/auth.py, correctif du 2026-12-29) : seul RS256 est admis et les clés sont filtrées par famille RSA : aucun chemin HMAC."
+   },
+   "affects": [
+    {
+     "ref": "pkg:deb/debian/pyjwt@2.10.1-2%2Bdeb13u1"
+    }
+   ]
+  },
+  {
+   "id": "CVE-2026-101917",
+   "analysis": {
+    "state": "not_affected",
+    "justification": "code_not_reachable",
+    "detail": "Vérification du jeton OIDC par klab (backend/app/auth.py, correctif du 2026-12-29) : PyJWKClient n'est plus utilisé ; un « kid » inconnu provoque une relecture du JWKS au plus toutes les 30 s."
+   },
+   "affects": [
+    {
+     "ref": "pkg:deb/debian/pyjwt@2.10.1-2%2Bdeb13u1"
+    }
+   ]
+  },
+  {
+   "id": "CVE-2026-102267",
+   "analysis": {
+    "state": "not_affected",
+    "justification": "code_not_reachable",
+    "detail": "Vérification du jeton OIDC par klab (backend/app/auth.py, correctif du 2026-12-29) : PyJWKClient n'est plus utilisé ; le JWKS est lu sans suivre de redirection."
+   },
+   "affects": [
+    {
+     "ref": "pkg:deb/debian/pyjwt@2.10.1-2%2Bdeb13u1"
+    }
+   ]
+  },
+  {
+   "id": "CVE-2026-101918",
+   "analysis": {
+    "state": "not_affected",
+    "justification": "code_not_reachable",
+    "detail": "Vérification du jeton OIDC par klab (backend/app/auth.py, correctif du 2026-12-29) : PyJWKClient n'est plus utilisé ; la charge utile n'est lue qu'après la vérification de la signature."
+   },
+   "affects": [
+    {
+     "ref": "pkg:deb/debian/pyjwt@2.10.1-2%2Bdeb13u1"
+    }
+   ]
+  },
+  {
+   "id": "CVE-2026-102275",
+   "analysis": {
+    "state": "not_affected",
+    "justification": "code_not_reachable",
+    "detail": "Vérification du jeton OIDC par klab (backend/app/auth.py, correctif du 2026-12-29) : aucune clé privée n'est importée d'un JWK."
+   },
+   "affects": [
+    {
+     "ref": "pkg:deb/debian/pyjwt@2.10.1-2%2Bdeb13u1"
+    }
+   ]
+  },
+  {
+   "id": "CVE-2026-102274",
+   "analysis": {
+    "state": "not_affected",
+    "justification": "protected_by_mitigating_control",
+    "detail": "Vérification du jeton OIDC par klab (backend/app/auth.py, correctif du 2026-12-29) : une clé mal formée du JWKS rend une erreur 503 traitée ; le JWKS vient du seul fournisseur choisi par l'administrateur."
+   },
+   "affects": [
+    {
+     "ref": "pkg:deb/debian/pyjwt@2.10.1-2%2Bdeb13u1"
+    }
+   ]
+  },
+  {
+   "id": "CVE-2026-142228",
+   "analysis": {
+    "state": "not_affected",
+    "justification": "protected_by_mitigating_control",
+    "detail": "VCD (vcd.py), OIDC (auth.py) et ksocle lisent les réponses sans compression, en refusant toute réponse compressée avant décodage et en bornant les octets reçus."
+   },
+   "affects": [
+    {
+     "ref": "pkg:deb/debian/httpx@0.28.1-1"
+    }
+   ]
+  },
+  {
+   "id": "CVE-2026-123863",
+   "analysis": {
+    "state": "not_affected",
+    "justification": "code_not_reachable",
+    "detail": "Node.js ne sert que le tunnel de console de klab (guac-tunnel/server.js) : serveur HTTP/1.1 et WebSocket en clair sur 127.0.0.1, derrière nginx. Le module http2 n'est chargé ni par le tunnel ni par ses modules npm."
+   },
+   "affects": [
+    {
+     "ref": "pkg:deb/debian/nodejs@20.19.2%2Bdfsg-1%2Bdeb13u3"
+    }
+   ]
+  },
+  {
+   "id": "CVE-2026-123865",
+   "analysis": {
+    "state": "not_affected",
+    "justification": "code_not_reachable",
+    "detail": "Node.js ne sert que le tunnel de console de klab (guac-tunnel/server.js) : serveur HTTP/1.1 et WebSocket en clair sur 127.0.0.1, derrière nginx. Le module http2 n'est chargé ni par le tunnel ni par ses modules npm."
+   },
+   "affects": [
+    {
+     "ref": "pkg:deb/debian/nodejs@20.19.2%2Bdfsg-1%2Bdeb13u3"
+    }
+   ]
+  },
+  {
+   "id": "CVE-2026-123866",
+   "analysis": {
+    "state": "not_affected",
+    "justification": "code_not_reachable",
+    "detail": "Node.js ne sert que le tunnel de console de klab (guac-tunnel/server.js) : serveur HTTP/1.1 et WebSocket en clair sur 127.0.0.1, derrière nginx. Le module http2 n'est chargé ni par le tunnel ni par ses modules npm."
+   },
+   "affects": [
+    {
+     "ref": "pkg:deb/debian/nodejs@20.19.2%2Bdfsg-1%2Bdeb13u3"
+    }
+   ]
+  },
+  {
+   "id": "CVE-2026-123874",
+   "analysis": {
+    "state": "not_affected",
+    "justification": "code_not_reachable",
+    "detail": "Node.js ne sert que le tunnel de console de klab (guac-tunnel/server.js) : serveur HTTP/1.1 et WebSocket en clair sur 127.0.0.1, derrière nginx. Le module http2 n'est chargé ni par le tunnel ni par ses modules npm."
+   },
+   "affects": [
+    {
+     "ref": "pkg:deb/debian/nodejs@20.19.2%2Bdfsg-1%2Bdeb13u3"
+    }
+   ]
+  },
+  {
+   "id": "CVE-2026-143941",
+   "analysis": {
+    "state": "not_affected",
+    "justification": "code_not_reachable",
+    "detail": "Node.js ne sert que le tunnel de console de klab (guac-tunnel/server.js) : serveur HTTP/1.1 et WebSocket en clair sur 127.0.0.1, derrière nginx. Le module http2 n'est chargé ni par le tunnel ni par ses modules npm."
+   },
+   "affects": [
+    {
+     "ref": "pkg:deb/debian/nodejs@20.19.2%2Bdfsg-1%2Bdeb13u3"
+    }
+   ]
+  },
+  {
+   "id": "CVE-2026-123864",
+   "analysis": {
+    "state": "not_affected",
+    "justification": "code_not_reachable",
+    "detail": "Node.js ne sert que le tunnel de console de klab (guac-tunnel/server.js) : serveur HTTP/1.1 et WebSocket en clair sur 127.0.0.1, derrière nginx. Aucun serveur TLS n'est ouvert par Node.js."
+   },
+   "affects": [
+    {
+     "ref": "pkg:deb/debian/nodejs@20.19.2%2Bdfsg-1%2Bdeb13u3"
+    }
+   ]
+  },
+  {
+   "id": "CVE-2026-123872",
+   "analysis": {
+    "state": "not_affected",
+    "justification": "code_not_reachable",
+    "detail": "Node.js ne sert que le tunnel de console de klab (guac-tunnel/server.js) : serveur HTTP/1.1 et WebSocket en clair sur 127.0.0.1, derrière nginx. Aucun serveur TLS n'est ouvert par Node.js."
+   },
+   "affects": [
+    {
+     "ref": "pkg:deb/debian/nodejs@20.19.2%2Bdfsg-1%2Bdeb13u3"
+    }
+   ]
+  },
+  {
+   "id": "CVE-2026-126051",
+   "analysis": {
+    "state": "not_affected",
+    "justification": "code_not_reachable",
+    "detail": "Node.js ne sert que le tunnel de console de klab (guac-tunnel/server.js) : serveur HTTP/1.1 et WebSocket en clair sur 127.0.0.1, derrière nginx. Aucun serveur TLS n'est ouvert par Node.js."
+   },
+   "affects": [
+    {
+     "ref": "pkg:deb/debian/nodejs@20.19.2%2Bdfsg-1%2Bdeb13u3"
+    }
+   ]
+  },
+  {
+   "id": "CVE-2026-143942",
+   "analysis": {
+    "state": "not_affected",
+    "justification": "code_not_reachable",
+    "detail": "Node.js ne sert que le tunnel de console de klab (guac-tunnel/server.js) : serveur HTTP/1.1 et WebSocket en clair sur 127.0.0.1, derrière nginx. Aucun serveur TLS n'est ouvert par Node.js."
+   },
+   "affects": [
+    {
+     "ref": "pkg:deb/debian/nodejs@20.19.2%2Bdfsg-1%2Bdeb13u3"
+    }
+   ]
+  },
+  {
+   "id": "CVE-2026-106069",
+   "analysis": {
+    "state": "not_affected",
+    "justification": "code_not_reachable",
+    "detail": "Node.js ne sert que le tunnel de console de klab (guac-tunnel/server.js) : serveur HTTP/1.1 et WebSocket en clair sur 127.0.0.1, derrière nginx. Aucune connexion TLS sortante : la seule connexion sortante est en TCP vers guacd."
+   },
+   "affects": [
+    {
+     "ref": "pkg:deb/debian/nodejs@20.19.2%2Bdfsg-1%2Bdeb13u3"
+    }
+   ]
+  },
+  {
+   "id": "CVE-2026-143943",
+   "analysis": {
+    "state": "not_affected",
+    "justification": "code_not_reachable",
+    "detail": "Node.js ne sert que le tunnel de console de klab (guac-tunnel/server.js) : serveur HTTP/1.1 et WebSocket en clair sur 127.0.0.1, derrière nginx. Aucune connexion TLS sortante : la seule connexion sortante est en TCP vers guacd."
+   },
+   "affects": [
+    {
+     "ref": "pkg:deb/debian/nodejs@20.19.2%2Bdfsg-1%2Bdeb13u3"
+    }
+   ]
+  },
+  {
+   "id": "CVE-2026-143948",
+   "analysis": {
+    "state": "not_affected",
+    "justification": "code_not_reachable",
+    "detail": "Node.js ne sert que le tunnel de console de klab (guac-tunnel/server.js) : serveur HTTP/1.1 et WebSocket en clair sur 127.0.0.1, derrière nginx. Aucune clé publique n'est lue : seuls un hachage et un chiffrement symétrique sont utilisés."
+   },
+   "affects": [
+    {
+     "ref": "pkg:deb/debian/nodejs@20.19.2%2Bdfsg-1%2Bdeb13u3"
+    }
+   ]
+  },
+  {
+   "id": "CVE-2026-105482",
+   "analysis": {
+    "state": "not_affected",
+    "justification": "code_not_reachable",
+    "detail": "Node.js ne sert que le tunnel de console de klab (guac-tunnel/server.js) : serveur HTTP/1.1 et WebSocket en clair sur 127.0.0.1, derrière nginx. Le module dns n'est pas chargé : dns.resolve et dns.reverse ne sont jamais appelés."
+   },
+   "affects": [
+    {
+     "ref": "pkg:deb/debian/nodejs@20.19.2%2Bdfsg-1%2Bdeb13u3"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,50 @@
+# klab — EXEMPLE de métadonnées des labs (neutre, à adapter)
+# -----------------------------------------------------------------------------
+# Copier en `labs.yaml` (ou pointer KLAB_LABS_YAML dessus) et remplir avec
+# VOS templates. Le vrai `labs.yaml` contient des données propres au site (noms
+# de templates VCD, plans d'IP, mots de passe de lab) : il n'est PAS livré tel quel.
+#
+# Clé d'un lab = nom EXACT du vApp template dans le catalogue VCD.
+# access_plan : plan d'IP interne FIGÉ du template (hors rebond, dont l'IP est
+#   relue dynamiquement depuis VCD). Toujours `pwd_env` (variable d'environnement
+#   portant le mot de passe) ; JAMAIS de secret en clair dans ce fichier.
+# -----------------------------------------------------------------------------
+
+defaults:
+  # Rôle rebond commun à tous les labs : IP relue depuis VCD, mdp via variable d'env.
+  rebond:
+    vm_role: rebond
+    access_user: "Administrateur"
+    pwd_env: "KLAB_REBOND_RDP_PASSWORD"
+    access_proto: "RDP"
+
+labs:
+
+  # Exemple : remplacer la clé par le nom de VOTRE vApp template VCD.
+  catalogue-exemple_mon-lab:
+    title: "Mon lab d'exemple"
+    category_label: "Catégorie affichée"
+    icon: generic            # clé d'icône / wallpaper (voir static/wallpapers/)
+    wallpaper: generic
+    accent: cyan             # cyan | orange | …
+    categories: [reseau]     # familles fonctionnelles (plusieurs possibles)
+    brand: generic           # marque/techno (une seule)
+    short: >-
+      Résumé court affiché sur la carte du catalogue.
+    description: >-
+      Description longue affichée sur la page du lab.
+    documentation: |
+      ## Objectif
+      Décrire le but du lab.
+      ## Accès
+      - Connexion RDP au rebond via « Ouvrir le bureau ».
+      - Depuis le rebond, atteindre les VM internes listées dans le tableau des accès.
+    chips: [Tag1, Tag2, Tag3]
+    # vms/vcpu/ram_gb/storage_gb informatifs ; lease_h = durée du bail avant destruction auto.
+    specs: { vms: 2, vcpu: 4, ram_gb: 8, storage_gb: 80, lease_h: 8 }
+    # Si forêt de lab dédiée, décommenter pour ouvrir la session rebond en compte domaine :
+    # rebond_domain: EXEMPLE
+    # rebond_name: rebond-01a      # nom de personnalisation VCD de l'instance
+    access_plan:
+      - { vm_role: serveur, vm_name: "srv-01",  ip: 10.0.0.10, access_user: "Administrateur",         pwd_env: "KLAB_LAB_EXEMPLE_PASSWORD", access_proto: RDP }
+      - { vm_role: client,  vm_name: "cli-01",  ip: 10.0.0.20, access_user: "exemple\\Administrateur", pwd_env: "KLAB_LAB_EXEMPLE_PASSWORD", access_proto: RDP }

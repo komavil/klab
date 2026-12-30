@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="fr" data-appli="klab">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>klab</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<script src="socle/prefs.js"></script>
+<link rel="stylesheet" href="charte/charte.css">
+<link rel="stylesheet" href="socle/aide.css">
+<link rel="stylesheet" href="styles.css">
+<script src="socle/aide.js"></script>
+</head>
+<body data-page="running" data-nav="sessions" data-titre="titre.running">
+<header class="topbar" id="topbar"></header>
+<div class="shell" id="shell">
+<nav class="sidenav" id="sidenav"></nav>
+<main class="main">
+<div class="page">
+  <nav class="fil" data-i18n-aria="fil.aria"><a href="index.html" data-i18n="nav.catalogue"></a><span class="chev" aria-hidden="true">›</span><span data-i18n="run.fil"></span></nav>
+
+  <div class="run-head card">
+    <div class="run-titre">
+      <h1 id="runTitle" data-i18n="lab.inconnu"></h1>
+      <div id="prepView" class="run-etat">
+        <div class="etat-ligne"><span class="point reco" id="statusDot"></span><span class="etat-lib warn-txt" id="prepLabel" data-i18n="run.prep"></span></div>
+        <div class="progress-wrap" id="progressWrap">
+          <div class="progress-label"><span id="stepLabel" data-i18n="run.etape_defaut"></span><span id="pct">0 %</span></div>
+          <div class="progress-track" id="progressTrack" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-labelledby="stepLabel"><div class="progress-fill" id="fill"></div></div>
+        </div>
+      </div>
+      <div id="readyView" class="run-etat" hidden>
+        <div class="etat-ligne"><span class="point ok"></span><span class="etat-lib ok-txt" data-i18n="run.pret"></span><span class="run-sub mono" id="runSub"></span></div>
+      </div>
+    </div>
+    <div class="run-right" id="runRight" hidden>
+      <div class="run-fin"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span data-i18n="run.fin"></span> <span class="clock" id="clock" role="timer">--:--:--</span></div>
+      <button type="button" class="btn btn-danger" id="destroyBtn"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6.5h16M9.5 6.5V4.5h5v2M6 6.5l1 13h10l1-13M10 10.5v6M14 10.5v6"/></svg><span data-i18n="run.detruire"></span></button>
+    </div>
+  </div>
+
+  <div class="note" id="queueBanner" role="status"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.8h.01"/></svg><span data-i18n="run.b_prep"></span></div>
+
+  <section class="card" id="docZone" hidden>
+    <div class="card-head"><h2 class="card-title" data-i18n="run.doc"></h2></div>
+    <div class="card-body" id="docBody"></div>
+  </section>
+
+  <div class="run-cols" id="runCols">
+    <section class="card desktop-zone">
+      <div class="card-head"><h2 class="card-title" data-i18n="run.bureau"></h2></div>
+      <div class="card-body">
+        <div class="snap-row" id="snapRow" hidden>
+          <button type="button" class="btn btn-sm" id="snapCreateBtn" data-i18n-title="snap.creer_t"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7.5h3l2-2.5h6l2 2.5h3v12H4z"/><circle cx="12" cy="13" r="3.2"/></svg><span data-i18n="snap.creer"></span></button>
+          <button type="button" class="btn btn-sm" id="snapRevertBtn" data-i18n-title="snap.revenir_t"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4.5V9h4.5"/></svg><span data-i18n="snap.revenir"></span></button>
+          <button type="button" class="btn btn-sm btn-danger" id="snapDeleteBtn" data-i18n-title="snap.supprimer_t"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6.5h16M9.5 6.5V4.5h5v2M6 6.5l1 13h10l1-13M10 10.5v6M14 10.5v6"/></svg><span data-i18n="snap.supprimer"></span></button>
+          <span class="retour" id="snapFeedback" role="status" aria-live="polite"></span>
+        </div>
+        <div class="snap-row admin-row" id="adminRow" hidden>
+          <span class="admin-row-lib" data-i18n="run.actions_admin"></span>
+          <button type="button" class="btn btn-sm" id="updateWinBtn" data-i18n-title="adm.update_win_t"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.5 4v5.5H15"/><path d="M3.5 12a8.5 8.5 0 0 1 14.5-6l2.5 3.5"/><path d="M3.5 20v-5.5H9"/><path d="M20.5 12a8.5 8.5 0 0 1-14.5 6l-2.5-3.5"/></svg><span data-i18n="adm.update_win"></span></button>
+          <button type="button" class="btn btn-sm btn-danger" id="captureBtn" data-i18n-title="adm.capture_t"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5V15"/><path d="M7.5 8.5L12 4l4.5 4.5M12 4v11.5"/></svg><span data-i18n="adm.capture"></span></button>
+          <span class="retour" id="captureFeedback" role="status" aria-live="polite"></span>
+          <span class="retour" id="updateWinFeedback" role="status" aria-live="polite"></span>
+        </div>
+        <div class="thumb" id="thumb" role="button" tabindex="0" data-i18n-aria="thumb.ouvrir">
+          <img id="thumbImg" data-i18n-alt="thumb.alt" alt="" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg'/>">
+          <span class="live-badge"><span class="rec"></span><span id="liveBadge"></span></span>
+          <div class="thumb-overlay"><span class="play"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 4.5l12 7.5-12 7.5z"/></svg></span><span class="txt" data-i18n="thumb.ouvrir"></span></div>
+        </div>
+      </div>
+    </section>
+    <section class="card guide-zone" id="guideZone" hidden>
+      <div class="card-head"><h2 class="card-title" data-i18n="run.guide"></h2></div>
+      <div class="card-body" id="guideBody"></div>
+    </section>
+  </div>
+
+  <section class="card" id="accessZone" hidden>
+    <div class="card-head">
+      <h2 class="card-title" data-i18n="acc.titre"></h2>
+      <div class="card-actions"><button type="button" class="btn btn-sm" id="togglePwd" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg><span data-i18n="acc.afficher"></span></button></div>
+    </div>
+    <div class="card-body"><p class="aide sans-marge" data-i18n="acc.aide"></p></div>
+    <div class="tbl-wrap">
+      <table class="tbl">
+        <thead><tr><th data-i18n="col.role"></th><th data-i18n="col.machine"></th><th data-i18n="col.ip"></th><th data-i18n="col.utilisateur"></th><th data-i18n="col.mdp"></th><th data-i18n="col.acces"></th><th><span class="sr" data-i18n="col.actions"></span></th></tr></thead>
+        <tbody id="accessBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card" id="specsZone" hidden>
+    <div class="card-head"><h2 class="card-title" data-i18n="run.caracteristiques"></h2></div>
+    <div class="card-body"><div class="kpi-row spec-row" id="specsBody"></div></div>
+  </section>
+</div>
+</main>
+</div>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

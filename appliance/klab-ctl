@@ -1,0 +1,4 @@
+#!/bin/sh
+# klab-ctl : console de l'appliance klab (root). -P : pas le dossier courant ; -s : pas le site Python de l'utilisateur ;
+# PYTHONPATH limité à la déclaration de l'appli et à ksocle ; root ne charge ni l'appli ni ses paquets.
+PYTHONPATH=/usr/lib/klab-socle:/usr/lib/klab/app/_vendor exec /usr/bin/python3 -B -P -s -m ksocle.appliance klab_socle "$@"

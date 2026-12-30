@@ -1,0 +1,127 @@
+# klab — stack de déploiement en conteneurs
+# =============================================================================
+# Portail self-service de labs (FastAPI + worker, Postgres, Guacamole, edge nginx).
+# PORTABLE : aucune valeur propre à un site n'est codée ici. Toute la configuration
+#            (hôte public, VCD url/user/org/vdc/catalogue, OIDC, secrets…) passe par
+#            les variables d'environnement du .env.
+# DÉMARRAGE : copier .env.example -> .env, renseigner les variables, puis
+#             `docker compose up -d`. Exposition publique via un reverse-proxy
+#             (Traefik…) sur le service `edge` ou les labels Traefik.
+# SECRETS : tous via .env (jamais en dur).
+# =============================================================================
+services:
+
+  postgres:
+    image: postgres:16-bookworm
+    container_name: klab-postgres
+    environment:
+      POSTGRES_DB: ${KLAB_DB_NAME:-klab}
+      POSTGRES_USER: ${KLAB_DB_USER:-klab}
+      POSTGRES_PASSWORD: ${KLAB_DB_PASSWORD:?KLAB_DB_PASSWORD requis}
+    volumes:
+      - klab-pgdata:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${KLAB_DB_USER:-klab} -d ${KLAB_DB_NAME:-klab}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    security_opt: ["no-new-privileges:true"]
+
+  guacd:
+    image: guacamole/guacd:1.5.5
+    container_name: klab-guacd
+    restart: unless-stopped
+    expose: ["4822"]
+    security_opt: ["no-new-privileges:true"]
+
+  guac-tunnel:
+    build: ./guac-tunnel
+    image: ${KLAB_GUAC_TUNNEL_IMAGE:-klab-guac-tunnel:latest}
+    container_name: klab-guac-tunnel
+    environment:
+      PORT: "8081"
+      GUACD_HOST: guacd
+      GUACD_PORT: "4822"
+      KLAB_GUAC_WS_PATH: ${KLAB_GUAC_WS_PATH:-/guac/ws}
+      KLAB_GUAC_LIB_PATH: ${KLAB_GUAC_LIB_PATH:-/guac/guacamole-common.js}
+      KLAB_GUAC_SECRET: ${KLAB_GUAC_SECRET:?KLAB_GUAC_SECRET requis, 32 octets}
+    depends_on: [guacd]
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    labels:
+      - "traefik.enable=true"
+      # WebSocket du tunnel + bibliothèque client, sous /guac
+      - "traefik.http.routers.klab-guac.rule=Host(`${KLAB_HOST:-labs.example.tld}`) && PathPrefix(`/guac`)"
+      - "traefik.http.routers.klab-guac.entrypoints=websecure"
+      - "traefik.http.routers.klab-guac.tls=true"
+      - "traefik.http.services.klab-guac.loadbalancer.server.port=8081"
+
+  backend:
+    build: .
+    image: ${KLAB_BACKEND_IMAGE:-klab-backend:latest}
+    container_name: klab-backend
+    env_file: [.env]
+    environment:
+      KLAB_DB_HOST: postgres
+      KLAB_DB_NAME: ${KLAB_DB_NAME:-klab}
+      KLAB_DB_USER: ${KLAB_DB_USER:-klab}
+      KLAB_THUMB_DIR: /data/thumbnails
+      KLAB_SECRET_KEY_FILE: /data/.klab_secret.key
+    volumes:
+      - klab-data:/data
+    depends_on:
+      postgres: { condition: service_healthy }
+      guac-tunnel: { condition: service_started }
+    restart: unless-stopped
+    mem_limit: 1g
+    security_opt: ["no-new-privileges:true"]
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.klab.rule=Host(`${KLAB_HOST:-labs.example.tld}`)"
+      - "traefik.http.routers.klab.entrypoints=websecure"
+      - "traefik.http.routers.klab.tls=true"
+      - "traefik.http.routers.klab.priority=1"
+      - "traefik.http.services.klab.loadbalancer.server.port=8080"
+
+  # Façade interne : un seul point d'entrée exposé au reverse-proxy.
+  # `/` -> backend (API + SPA + SSE), `/guac` -> guac-tunnel (WebSocket).
+  # Image nginx non-root (écoute 8080). Port publié sur l'IP VLAN apps (newt-apps).
+  edge:
+    image: nginxinc/nginx-unprivileged:1.27-alpine
+    container_name: klab-edge
+    volumes:
+      - ./edge/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "${KLAB_EDGE_BIND:-127.0.0.1}:${KLAB_EDGE_PORT:-8091}:8080"
+    depends_on: [backend, guac-tunnel]
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+
+  worker:
+    build: .
+    image: ${KLAB_BACKEND_IMAGE:-klab-backend:latest}
+    container_name: klab-worker
+    env_file: [.env]
+    environment:
+      KLAB_DB_HOST: postgres
+      KLAB_DB_NAME: ${KLAB_DB_NAME:-klab}
+      KLAB_DB_USER: ${KLAB_DB_USER:-klab}
+      KLAB_THUMB_DIR: /data/thumbnails
+      KLAB_SECRET_KEY_FILE: /data/.klab_secret.key
+    volumes:
+      - klab-data:/data
+    depends_on:
+      postgres: { condition: service_healthy }
+    command: ["python", "-m", "app.worker"]
+    # Le worker ne sert pas d'HTTP : on désactive le HEALTHCHECK hérité de l'image
+    # (curl :8080) qui le marquerait « unhealthy » à tort (et déclencherait des alertes).
+    healthcheck:
+      disable: true
+    restart: unless-stopped
+    mem_limit: 512m
+    security_opt: ["no-new-privileges:true"]
+
+volumes:
+  klab-pgdata:
+  klab-data:

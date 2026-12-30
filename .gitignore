@@ -1,0 +1,36 @@
+# klab — jamais de secret ni d'état local dans le dépôt
+.env
+.env.*
+!.env.example
+*.env
+!*.env.example
+secrets*
+*.key
+*secret*.asc
+secring.*
+*.pem
+*.p12
+*.kbak
+*.sql
+!backend/migrations/*.sql
+*.dump
+labs-overrides*.yaml
+commandes-*.txt
+.local/
+dist/
+build/
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+node_modules/
+*.log
+deploy/logs/
+.sync-bak-*/
+.rebuild-bak-*/
+*.bak
+*.bak-*
+# fonds d'écran rendus (PNG 4K, hors appli : l'appli sert les SVG de backend/app/static/wallpapers)
+wallpapers/*.png
+.pytest_cache/
+.ruff_cache/

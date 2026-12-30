@@ -1,0 +1,66 @@
+[Unit]
+Description=klab : API et portail (FastAPI, 127.0.0.1:8080 derrière nginx)
+After=network-online.target klab-premier.service klab-socle.service klab-pg-init.service klab-postgres.service
+Wants=network-online.target klab-socle.service
+Requires=klab-premier.service klab-postgres.service klab-pg-init.service
+OnFailure=klab-echec.service
+
+[Service]
+User=klab-portail
+Group=klab-portail
+# paramètres du portail et secrets : écrits par root depuis la configuration signée (klab-premier, en RAM,
+# /run/klab-env, root 0600) ; lus par systemd, jamais par le service lui-même
+EnvironmentFile=/run/klab-env/portail.env
+# roues figées de l'image avant les paquets Debian
+Environment=PYTHONPATH=/usr/lib/klab:/usr/lib/klab/site-packages
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=PYTHONNOUSERSITE=1
+Environment=PYTHONUNBUFFERED=1
+Environment=HOME=/run/klab-portail
+Environment=TMPDIR=/run/klab-portail
+WorkingDirectory=/usr/lib/klab
+ExecStart=/usr/bin/python3 -P -s -m uvicorn app.main:app --host 127.0.0.1 --port 8080 --proxy-headers --forwarded-allow-ips 127.0.0.1 --no-server-header --timeout-graceful-shutdown 20
+ExecStartPost=+/bin/rm -f /etc/issue.d/klab-erreur.issue
+RuntimeDirectory=klab-portail
+RuntimeDirectoryMode=0700
+ReadWritePaths=/var/lib/klab/portail
+InaccessiblePaths=-/var/lib/klab/data -/var/lib/klab/pgdata -/etc/klab -/run/klab-env
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+# rien d'exécutable hors de l'image : ni /tmp privé, ni /run, ni le disque de données
+# outils de klibc (shell compris) du socle : sous /usr/lib, mais jamais exécutables par ce service
+NoExecPaths=/ -/usr/lib/klibc
+ExecPaths=/usr/bin/python3 /usr/bin/python3.13 /usr/lib /lib /lib64
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+MemoryDenyWriteExecute=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+ProtectProc=invisible
+PrivateIPC=yes
+UMask=0077
+Restart=on-failure
+RestartSec=3
+KillMode=mixed
+MemoryHigh=40%
+MemoryMax=50%
+TimeoutStopSec=30
+LimitNOFILE=8192
+TasksMax=512
+
+[Install]
+WantedBy=multi-user.target

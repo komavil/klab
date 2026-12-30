@@ -1,0 +1,5 @@
+# Fichiers du socle que l'image de klab remplace (un chemin par ligne). L'empreinte de chacun est inscrite au
+# manifeste : un socle qui les change demande une image de klab reconstruite. Aucun ajout sensible à déclarer (« + ») :
+# ni setuid, ni règle sudo ou PAM, ni générateur d'unités.
+/etc/issue
+/etc/nftables.conf
