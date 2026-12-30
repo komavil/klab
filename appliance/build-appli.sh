@@ -134,7 +134,8 @@ for c in mksquashfs zstd gpg gpgv curl openssl modinfo; do
   command -v "$c" >/dev/null || { echo "$c absent (voir les paquets hôtes en tête du script)" >&2; exit 1; }
 done
 [ "$(cat "$B/VERSION")" = "$V" ] || { echo "backend/VERSION différente de $V" >&2; exit 2; }
-grep -q "^version = \"$V\"" "$B/pyproject.toml" || { echo "backend/pyproject.toml : version différente de $V" >&2; exit 2; }
+# pyproject.toml suit la numérotation Python (PEP 440) : 0.0.1-alpha s'y écrit 0.0.1a0
+grep -qF "version = \"${V/-alpha/a0}\"" "$B/pyproject.toml" || { echo "backend/pyproject.toml : version différente de $V" >&2; exit 2; }
 KSOCLE="$(sed -n '1s/^ksocle-\([0-9.]*\)-py3-none-any\.whl.*$/\1/p' "$B/app/_vendor/KSOCLE")"
 [[ "$KSOCLE" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "version de ksocle illisible (backend/app/_vendor/KSOCLE)" >&2; exit 2; }
 OUT="${OUT:-$RACINE/dist/appli-$V}"
