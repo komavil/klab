@@ -55,8 +55,9 @@ setpriv --reuid=965 --regid=965 --clear-groups --no-new-privs -- env -i PATH=/us
   KLAB_GUAC_SECRET="$SECRET" PORT=18081 HOST=127.0.0.1 GUACD_HOST=127.0.0.1 GUACD_PORT=14822 \
   node --disallow-code-generation-from-strings server.js > "$C/tunnel.log" 2>&1 &
 TUNPID=$!
-chroot --userspec=964:964 /usr/lib/klab/guacd env -i LD_LIBRARY_PATH=/opt/guacamole/lib HOME=/tmp LC_ALL=C.UTF-8 \
-  /opt/guacamole/sbin/guacd -b 127.0.0.1 -l 14822 -L info -f > "$C/guacd.log" 2>&1 &
+# variables posées avant le chroot : la racine de guacd n'a ni busybox ni « env »
+env -i PATH=/usr/sbin:/usr/bin LD_LIBRARY_PATH=/opt/guacamole/lib HOME=/tmp LC_ALL=C.UTF-8 \
+  chroot --userspec=964:964 /usr/lib/klab/guacd /opt/guacamole/sbin/guacd -b 127.0.0.1 -l 14822 -L info -f > "$C/guacd.log" 2>&1 &
 GPID=$!
 cd /
 python3 -I - "$C" <<'PY'
