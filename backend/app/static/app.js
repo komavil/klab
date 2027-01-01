@@ -752,8 +752,8 @@ async function pageSessions() {
 /* ================================================================== Administration */
 async function pageAdmin() {
   async function refresh() {
-    let ov, ss;
-    try { ov = await API.get('/api/admin/overview'); ss = await API.get('/api/admin/sessions'); }
+    let ov, ss, ce;
+    try { ov = await API.get('/api/admin/overview'); ss = await API.get('/api/admin/sessions'); ce = await API.get('/api/admin/rebond-certs'); }
     catch (e) {
       $('#adminMain').innerHTML = `<div class="card"><div class="vide">${esc(e.status === 403 ? t('adm.refuse') : e.message)}</div></div>`;
       return false;
@@ -772,17 +772,33 @@ async function pageAdmin() {
     const qb = $('#adminQueue'); qb.innerHTML = '';
     ss.queue.forEach((s, i) => qb.appendChild(queueRow(s, i + 1)));
     if (!ss.queue.length) qb.innerHTML = `<tr><td colspan="5" class="vide">${esc(t('adm.file_vide'))}</td></tr>`;
+    $('#adminCertsCarte').hidden = !ce.approbations.length;
+    $('#adminCerts').innerHTML = ce.approbations.map(a =>
+      `<tr><td>${esc(fmtDateTime(a.le))}</td><td>${esc(a.auteur)}</td><td>${esc(a.user_upn)}</td><td>${esc(a.lab_id)}</td>` +
+      `<td class="mono">${esc(a.rebond_ip || '—')}</td><td class="mono empreinte">${esc(a.nouvelle)}</td></tr>`).join('');
     wireCopy();
     return true;
+  }
+  // Certificat du rebond différent de celui relevé au déploiement : les deux empreintes sont montrées avant d'approuver.
+  async function approuverCertificat(s) {
+    const c = s.certificat_refuse;
+    if (!(await confirmer({ titre: t('conf.cert_titre'), objet: s.user_upn + ' — ' + (s.lab_title || s.lab_id) + ' — ' + s.rebond_ip,
+      texte: t('conf.cert_texte', { connue: c.connue, recue: c.recue }), bouton: t('conf.cert_bouton') }))) return;
+    try { await API.post('/api/admin/sessions/' + s.id + '/rebond-cert', { empreinte: c.recue }); toast(t('adm.cert_fait')); }
+    catch (e) { toast(t('commun.echec', { e: e.message }), true); }
+    refresh();
   }
   function sessionRow(s) {
     const tr = el('tr');
     tr.innerHTML =
       `<td>${esc(s.user_upn)}</td><td>${esc(s.lab_title || s.lab_id)}</td>` +
       `<td>${s.vapp_name ? `<button type="button" class="cp mono" data-copy="${esc(s.vapp_name)}">${esc(s.vapp_name)}</button>` : '—'}</td>` +
-      `<td class="mono">${esc(s.rebond_ip || '—')}</td><td>${pillStatut(s.status)}</td>` +
+      `<td><span class="mono">${esc(s.rebond_ip || '—')}</span>` +
+      (s.certificat_refuse ? ` <button type="button" class="btn btn-sm cert-change" title="${esc(t('adm.cert_t'))}">${esc(t('adm.cert'))}</button>` : '') +
+      `</td><td>${pillStatut(s.status)}</td>` +
       `<td>${fmtHeure(s.created_at)}</td><td>${fmtHeure(s.lease_end)}</td>` +
       `<td class="num"><button type="button" class="btn btn-danger btn-sm">${esc(t('adm.detruire'))}</button></td>`;
+    if (s.certificat_refuse) $('.cert-change', tr).addEventListener('click', () => approuverCertificat(s));
     $('button.btn-danger', tr).addEventListener('click', async () => {
       if (!(await confirmer({ titre: t('conf.adm_detruire_titre'), objet: s.user_upn + ' — ' + (s.lab_title || s.lab_id), texte: t('conf.adm_detruire_texte'), bouton: t('conf.detruire_bouton') }))) return;
       try { await API.del('/api/admin/sessions/' + s.id); refresh(); } catch (e) { toast(t('commun.echec', { e: e.message }), true); }

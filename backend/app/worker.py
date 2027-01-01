@@ -16,7 +16,7 @@ import httpx
 
 from ksocle.appliance import travaux
 
-from . import db
+from . import db, rebond
 from .catalog import lab_meta, load_metadata
 from .config import settings
 from .labstore import pwd_env_autorise, pwd_env_valeur
@@ -67,6 +67,8 @@ async def deploy_session(row: asyncpg.Record) -> None:
     vcd = VcdClient()
     try:
         async with pool.acquire() as con:
+            # nouveau déploiement : le certificat d'un rebond précédent est oublié
+            await _set(con, sid, rebond_cert=None, rebond_cert_refuse=None, rebond_cert_refuse_le=None)
             await _progress(con, sid, 5, "Connexion à VMware Cloud Director", status="deploying")
         await vcd.login()
 
@@ -142,6 +144,7 @@ async def deploy_session(row: asyncpg.Record) -> None:
         if not await _await_rebond_rdp(
                 rebond_ip, sid, 96, 99, "Démarrage de Windows (attente du bureau)"):
             raise VcdError("le bureau distant du rebond (RDP) ne répond pas dans le délai imparti")
+        await _retenir_certificat(sid, rebond_ip)
         async with pool.acquire() as con:
             await _progress(con, sid, 100, "Lab prêt", status="ready")
             await _set(con, sid, ready_at=dt.datetime.now(dt.timezone.utc))
@@ -259,6 +262,24 @@ async def _await_rebond_rdp(rebond_ip: str, sid=None, p0: int = 0, p1: int = 0,
         if now > deadline:
             return False
         await asyncio.sleep(settings.WORKER_POLL_S)
+
+
+async def _retenir_certificat(sid, rebond_ip: str, essais: int = 5) -> None:
+    """Premier contact : certificat RDP du rebond retenu avant que le lab soit ouvert à l'utilisateur. Illisible : le lab est
+    rendu quand même, le portail le relèvera à la première ouverture du bureau, avant tout envoi de mot de passe."""
+    for n in range(essais):
+        try:
+            vue, _ = await rebond.relever(rebond_ip, settings.REBOND_RDP_PORT)
+        except rebond.RebondSansTls:
+            _log(f"{sid} rebond sans TLS ni NLA : certificat non relevé")
+            return
+        except rebond.RebondInjoignable as e:
+            _log(f"{sid} certificat du rebond illisible ({n + 1}/{essais}) : {e}")
+            await asyncio.sleep(settings.WORKER_POLL_S)
+            continue
+        async with db.pool().acquire() as con:
+            await rebond.retenir(con, sid, vue)
+        return
 
 
 async def _populate_vm_access(con, sid, lab_id: str, rebond_ip: str) -> None:

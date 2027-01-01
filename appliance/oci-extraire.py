@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Extrait la racine d'une image de conteneur publique (registre Docker Hub, API OCI « distribution »), épinglée par
-son empreinte, dans un dossier : sert à figer guacd (guacamole/guacd 1.5.5, FreeRDP 2.11.5, celle de la production)
-dans l'image de l'appliance. Debian 13 n'a ni guacd ni FreeRDP 2 ; l'image amont est la référence de la production.
+son empreinte, dans un dossier : sert à figer guacd (guacamole/guacd 1.6.0, FreeRDP 2.11.7)
+dans l'image de l'appliance. Debian 13 n'a ni guacd ni FreeRDP 2 .
 
-Toute pièce est vérifiée : l'index (empreinte demandée), le manifeste linux/amd64 (empreinte donnée par l'index), la
+Toute pièce est vérifiée : l'index (empreinte demandée), le manifeste linux de l'architecture (empreinte donnée par l'index), la
 configuration et chaque couche (empreintes données par le manifeste). Couches appliquées dans l'ordre, fichiers
 « whiteout » (.wh.*) traités, chemins hors du dossier, périphériques et bits SUID/SGID refusés (filtre « tar » de
 tarfile + contrôles ici). Aucun outil de conteneur (docker, podman, skopeo) n'est nécessaire.
 
-Usage : oci-extraire.py <dépôt> <sha256:empreinte de l'index ou du manifeste> <dossier> [--cache <dossier>]
+Usage : oci-extraire.py <dépôt> <sha256:empreinte de l'index ou du manifeste> <dossier> [--arch amd64|arm64] [--cache <dossier>]
 """
 from __future__ import annotations
 
@@ -25,6 +25,7 @@ import urllib.request
 
 REGISTRE = 'https://registry-1.docker.io'
 AUTH = 'https://auth.docker.io/token?service=registry.docker.io&scope=repository:{depot}:pull'
+VARIANTES = {'amd64': (None, ''), 'arm64': (None, '', 'v8')}        # v8 : le seul arm64 courant, nommé ou non
 TYPES = ', '.join(('application/vnd.oci.image.index.v1+json', 'application/vnd.docker.distribution.manifest.list.v2+json',
                    'application/vnd.oci.image.manifest.v1+json',
                    'application/vnd.docker.distribution.manifest.v2+json'))
@@ -112,6 +113,7 @@ def main() -> int:
     a.add_argument('depot')
     a.add_argument('empreinte')
     a.add_argument('dossier')
+    a.add_argument('--arch', choices=('amd64', 'arm64'), default='amd64')
     a.add_argument('--cache', default=None)
     o = a.parse_args()
     if os.path.exists(o.dossier) and os.listdir(o.dossier):
@@ -123,14 +125,15 @@ def main() -> int:
     m = json.loads(lire(o.depot, j, 'manifests', o.empreinte, TYPES))
     if m.get('manifests'):
         choix = [x for x in m['manifests'] if (x.get('platform') or {}).get('os') == 'linux'
-                 and (x.get('platform') or {}).get('architecture') == 'amd64' and not (x.get('platform') or {}).get('variant')]
+                 and (x.get('platform') or {}).get('architecture') == o.arch
+                 and (x.get('platform') or {}).get('variant') in VARIANTES[o.arch]]
         if len(choix) != 1:
-            raise SystemExit('index : un seul manifeste linux/amd64 attendu')
+            raise SystemExit(f'index : un seul manifeste linux/{o.arch} attendu')
         m = json.loads(lire(o.depot, j, 'manifests', choix[0]['digest'], TYPES))
-        print(f'manifeste linux/amd64 : {choix[0]["digest"]}')
+        print(f'manifeste linux/{o.arch} : {choix[0]["digest"]}')
     conf = json.loads(lire(o.depot, j, 'blobs', m['config']['digest']))
-    if conf.get('architecture') != 'amd64' or conf.get('os') != 'linux':
-        raise SystemExit('configuration : linux/amd64 attendu')
+    if conf.get('architecture') != o.arch or conf.get('os') != 'linux':
+        raise SystemExit(f'configuration : linux/{o.arch} attendu')
     ids = conf.get('rootfs', {}).get('diff_ids') or []
     couches = m['layers']
     if len(ids) != len(couches):

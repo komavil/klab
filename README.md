@@ -32,6 +32,7 @@ VMware Cloud Director with a catalog of vApp templates, an OIDC sign-in provider
 - **Catalog** by user group
 - **Start** with live progress and queue
 - **Windows desktop** in the browser
+- **Jump host certificate** checked before the password is sent
 - **Remaining time** and access to the lab machines
 - **Limits** and sessions of all users
 - **Single sign-on**: Keycloak, Entra ID and others

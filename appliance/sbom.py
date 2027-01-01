@@ -66,9 +66,9 @@ def ksocle(texte: str) -> list[dict]:
 
 
 def guacd(doc: dict) -> list[dict]:
-    ref = str(doc.get("reference") or doc.get("image") or "guacamole/guacd:1.5.5")[:200]
-    emp = str(doc.get("digest") or doc.get("manifest") or "")[:200]
-    c = {"type": "application", "name": "guacd", "version": "1.5.5", "bom-ref": "guacd@1.5.5",
+    ref = str(doc.get("reference") or doc.get("image") or "guacamole/guacd:1.6.0")[:200]
+    emp = str(doc.get("digest") or doc.get("empreinte") or "")[:200]
+    c = {"type": "application", "name": "guacd", "version": "1.6.0", "bom-ref": "guacd@1.6.0",
          "description": f"image OCI amont {ref}"}
     m = re.search(r"sha256:([0-9a-f]{64})", emp)
     if m:

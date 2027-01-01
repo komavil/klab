@@ -21,7 +21,7 @@ IPAddressDeny=any
 IPAddressAllow=localhost
 # outils de klibc (shell compris) du socle : sous /usr/lib, mais jamais exécutables par ce service
 NoExecPaths=/ -/usr/lib/klibc
-ExecPaths=/usr/bin/node /usr/lib /lib /lib64
+ExecPaths=/usr/bin/node /usr/lib /lib -/lib64
 MemoryDenyWriteExecute=no
 CapabilityBoundingSet=
 NoNewPrivileges=yes

@@ -48,6 +48,9 @@ code { background: var(--console); color: var(--console-text); border: 1px solid
 .chip, .mini-tag { display: inline-flex; align-items: center; font-size: 12px; line-height: 20px; padding: 0 9px; border-radius: 12px; border: 1px solid var(--info-border); background: var(--info-bg); color: var(--text); white-space: nowrap; }
 .mini-tag { border-color: var(--line); background: transparent; color: var(--text-2); }
 .pill .ico { width: 13px; height: 13px; vertical-align: -2px; }
+.cert-change { color: var(--warn); border-color: var(--warn-border); background: var(--warn-bg); margin-left: 6px; }
+.dlg-texte { white-space: pre-line; overflow-wrap: anywhere; }
+.tbl td.empreinte { white-space: normal; overflow-wrap: anywhere; min-width: 320px; }
 
 /* ------------------------------------------------------------------ catalogue */
 .catalog-layout { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 16px; align-items: start; }

@@ -9,6 +9,7 @@ import asyncio
 import datetime as dt
 import json
 import secrets
+import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -28,7 +29,7 @@ from fastapi.staticfiles import StaticFiles
 
 from ksocle.appliance import travaux
 
-from . import auth, certificats, db, labstore, textes
+from . import auth, certificats, db, labstore, rebond, textes
 from .catalog import (
     build_catalog,
     invalidate_cache,
@@ -700,10 +701,26 @@ async def guac_token(sid: str, request: Request, user: auth.User = Depends(auth.
         await vcd.aclose()
     if actuelle != ip:
         raise HTTPException(409, "l'adresse du rebond a changé dans VCD : bureau non ouvert")
+    # Identité du rebond, avant que le mot de passe quitte le portail
+    try:
+        vue, securite = await rebond.relever(ip, settings.REBOND_RDP_PORT)
+    except rebond.RebondSansTls:
+        raise HTTPException(409, "le rebond ne propose ni TLS ni NLA, son identité ne peut pas être vérifiée : "
+                                 "bureau non ouvert, aucun mot de passe envoyé") from None
+    except rebond.RebondInjoignable:
+        raise HTTPException(503, "le bureau à distance du rebond ne répond pas : réessayer dans un instant",
+                            headers={"Retry-After": "10"}) from None
+    async with db.pool().acquire() as con:
+        connue = await rebond.retenir(con, sid, vue)
+    if connue != vue:
+        print(f"[klab] certificat RDP refusé : session {sid}, {ip}, {certificats.lisible(vue)}", flush=True)
+        raise HTTPException(409, "le certificat du rebond n'est plus celui relevé au déploiement du lab : bureau non ouvert, "
+                                 "aucun mot de passe envoyé. Un administrateur doit le vérifier, puis l'approuver. "
+                                 f"Empreinte reçue : {certificats.lisible(vue)}")
     # Résolution d'ouverture = taille réelle de la fenêtre (query ?w=&h=), bornée. Le bureau
     # distant est ensuite tenu à la taille de la fenêtre via resize-method=display-update
     # (client.sendSize au redimensionnement) : image nette, pleine surface, sans bande ni
-    # déformation. FreeRDP 2.11.5 (guacd 1.5.5) honore display-update (bug GUACAMOLE-1997 =
+    # déformation. FreeRDP 2.11.7 (guacd 1.6.0) honore display-update (bug GUACAMOLE-1997 =
     # freerdp >= 3.8.0 seulement, non concerné).
     w = _clamp_dim(request.query_params.get("w"), 640, 3840)
     h = _clamp_dim(request.query_params.get("h"), 480, 2160)
@@ -720,14 +737,14 @@ async def guac_token(sid: str, request: Request, user: auth.User = Depends(auth.
     reb_pass = meta.get("rebond_pass") or None
     try:
         if reb_pass:
-            token = build_rdp_token(ip, width=w, height=h, domain=dom or "", password=reb_pass, username=reb_user)
+            token = build_rdp_token(ip, connue, securite, width=w, height=h, domain=dom or "", password=reb_pass, username=reb_user)
         elif dom:
             if not settings.REBOND_DOMAIN_PASSWORD:
                 raise RuntimeError("KLAB_REBOND_DOMAIN_PASSWORD non défini (aucun secret en dur)")
-            token = build_rdp_token(ip, width=w, height=h, domain=dom, password=settings.REBOND_DOMAIN_PASSWORD,
+            token = build_rdp_token(ip, connue, securite, width=w, height=h, domain=dom, password=settings.REBOND_DOMAIN_PASSWORD,
                                     username=reb_user)
         else:
-            token = build_rdp_token(ip, width=w, height=h, username=reb_user)
+            token = build_rdp_token(ip, connue, securite, width=w, height=h, username=reb_user)
     except RuntimeError as e:
         raise HTTPException(500, str(e))
     # bascule ready -> running à la première ouverture
@@ -810,9 +827,43 @@ async def admin_sessions(user: auth.User = Depends(auth.require_admin)):
         queued = await con.fetch(
             "SELECT * FROM lab_session WHERE status='queued' ORDER BY created_at")
     return {
-        "sessions": [_row_public(r) for r in active],
+        "sessions": [_row_admin(r) for r in active],
         "queue": [_row_public(r) for r in queued],
     }
+
+
+def _row_admin(row) -> dict:
+    refuse = row["rebond_cert_refuse"]
+    return {**_row_public(row), "certificat_refuse": {
+        "connue": certificats.lisible(row["rebond_cert"] or ""), "recue": certificats.lisible(refuse),
+        "le": row["rebond_cert_refuse_le"].isoformat() if row["rebond_cert_refuse_le"] else None,
+    } if refuse else None}
+
+
+@app.get("/api/admin/rebond-certs")
+async def admin_certificats(user: auth.User = Depends(auth.require_admin)):
+    """[ADMIN] Audit des certificats de rebond approuvés, le plus récent d'abord."""
+    async with db.pool().acquire() as con:
+        rows = await con.fetch("SELECT * FROM rebond_cert_audit ORDER BY id DESC LIMIT 100")
+    return {"approbations": [{
+        "le": r["le"].isoformat(), "auteur": r["auteur"], "user_upn": r["user_upn"], "lab_id": r["lab_id"],
+        "rebond_ip": str(r["rebond_ip"]) if r["rebond_ip"] else None,
+        "ancienne": certificats.lisible(r["ancienne"] or ""), "nouvelle": certificats.lisible(r["nouvelle"]),
+    } for r in rows]}
+
+
+@app.post("/api/admin/sessions/{sid}/rebond-cert")
+async def admin_certificat_approuver(sid: uuid.UUID, payload: dict, user: auth.User = Depends(auth.require_admin)):
+    """[ADMIN] Approuve le nouveau certificat du rebond. L'empreinte lue par l'administrateur est exigée : si le rebond en a
+    présenté une autre depuis, rien n'est approuvé."""
+    empreinte = certificats.normaliser(str(payload.get("empreinte") or "")[:200])
+    if not rebond.HEX64.fullmatch(empreinte):
+        raise HTTPException(422, "empreinte SHA-256 attendue (64 chiffres hexadécimaux)")
+    async with db.pool().acquire() as con:
+        fait = await rebond.approuver(con, sid, empreinte, user.upn)
+    if not fait:
+        raise HTTPException(409, "ce certificat n'est plus en attente d'approbation : recharger la page")
+    return {"ok": True}
 
 
 @app.delete("/api/admin/sessions/{sid}")

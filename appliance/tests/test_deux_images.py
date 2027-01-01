@@ -35,6 +35,89 @@ def test_construction_de_l_image():
     assert re.search(r'^GUACD_EMPREINTE="?sha256:[0-9a-f]{64}', t, re.M) and 'busybox' in t
 
 
+def bloc(debut: str, fin: str) -> str:
+    """Lignes du script de construction, exécutées telles quelles dans les essais."""
+    t = lire('build-appli.sh')
+    i = t.index(debut)
+    return t[i:t.index(fin, i) + len(fin)]
+
+
+@pytest.mark.parametrize('env, suffixe, machine, autre', [('', '', 'x86_64', 'aarch64'), ('ARCH=amd64\n', '', 'x86_64', 'aarch64'),
+                                                          ('ARCH="arm64"\n', '-arm64', 'aarch64', 'x86_64')])
+def test_architecture_du_socle_et_roues(tmp_path, env, suffixe, machine, autre):
+    """Architecture lue dans socle.env ; roues compilées de cette architecture seulement, les mêmes versions des deux côtés."""
+    (tmp_path / 'socle.env').write_text('VERSION=0.0.2\n' + env)
+    s = (f'set -euo pipefail\nDSOCLE={tmp_path}\ntelecharger() {{ :; }}\n' + bloc('ARCH="$(sed', 'esac\n') + bloc('WHEELS_LISTE=', '<<< "$WHEELS_LISTE"\n')
+         + 'echo "$SUFFIXE"; printf "%s\\n" $WHEELS')
+    r = subprocess.run(['bash', '-c', s], capture_output=True, text=True, check=True).stdout.splitlines()
+    assert r[0] == suffixe and not [x for x in r if autre in x]
+    roues = sorted(re.match(r'([a-z]+-[\d.]+)-.*\.whl:[0-9a-f]{64}$', x).group(1) for x in r[1:])
+    assert roues == ['cffi-2.0.0', 'cryptography-51.0.1', 'pyspnego-0.13.0', 'smbprotocol-1.18.0']
+    assert len([x for x in r if x.split(':')[0].endswith(f'_{machine}.whl')]) == 2
+
+
+def test_architecture_inconnue_refusee(tmp_path):
+    (tmp_path / 'socle.env').write_text('ARCH=armhf\n')
+    r = subprocess.run(['bash', '-c', f'DSOCLE={tmp_path}\n' + bloc('ARCH="$(sed', 'esac\n')], capture_output=True, text=True)
+    assert r.returncode == 2 and 'armhf' in r.stderr
+    t = lire('build-appli.sh')
+    assert 'mv "$OUT/klab-$V$SUFFIXE.SHA256SUMS"' in t and '"$G" --arch "$ARCH"' in t
+
+
+def test_unites_sur_les_deux_architectures():
+    """/lib64 et les dossiers de bibliothèques d'une architecture manquent sur l'autre : sans « - », systemd refuse l'unité."""
+    for p in [*(A / 'systemd').glob('*.service'), A / 'conf' / 'nginx-durci.conf']:
+        for x in re.findall(r'^(?:ExecPaths|ReadOnlyPaths|BindReadOnlyPaths)=(.+)$', p.read_text(), re.M):
+            assert not [c for c in x.split() if re.match(r'/(usr/)?lib(64|/[a-z0-9_]+-linux-gnu)', c)], f'{p.name} : {x}'
+
+
+def test_guacd_sans_shell_ni_autorite(tmp_path):
+    """Une autorité publique ferait accepter par FreeRDP un autre certificat que celui retenu pour le lab."""
+    g = tmp_path / 'guacd'
+    for f in ('bin/busybox', 'sbin/apk', 'etc/ssl/certs/ca-certificates.crt', 'etc/ssl/certs/ca-cert-NetLock_Arany.pem', 'etc/ca-certificates.conf',
+              'usr/share/ca-certificates/mozilla/x.crt', 'etc/ssl/openssl.cnf', 'opt/guacamole/lib/libfreerdp2.so.2.11.7'):
+        (g / f).parent.mkdir(parents=True, exist_ok=True)
+        (g / f).write_text('')
+    (g / 'bin' / 'sh').symlink_to('/bin/busybox')
+    (g / 'etc' / 'ssl' / 'cert.pem').symlink_to('certs/ca-certificates.crt')
+    (g / 'etc' / 'ssl1.1').mkdir()
+    (g / 'etc' / 'ssl1.1' / 'cert.pem').symlink_to('/etc/ssl/cert.pem')
+    controles = bloc('NOMS="$(find', "l'image : $AUTORITES\" >&2; exit 1; }\n")
+    lancer = lambda s: subprocess.run(['bash', '-c', f'set -euo pipefail\nG={g}\n{s}'], capture_output=True, text=True)  # noqa: E731
+    assert 'autorités' in lancer(controles).stderr
+    r = lancer(bloc('rm -rf "$G/sbin/apk"', 'cert.pem\n') + controles)
+    assert r.returncode == 0, r.stderr
+    assert sorted(str(p.relative_to(g)) for p in g.rglob('*') if not p.is_dir()) == ['etc/ssl/openssl.cnf', 'opt/guacamole/lib/libfreerdp2.so.2.11.7']
+
+
+def test_guacd_meme_image_partout():
+    """Conteneurs et appliance : la même image amont, par la même empreinte d'index (amd64 et arm64)."""
+    e = re.search(r'^GUACD_EMPREINTE=(sha256:[0-9a-f]{64})', lire('build-appli.sh'), re.M).group(1)
+    assert f'image: guacamole/guacd:1.6.0@{e}\n' in (A.parent / 'backend' / 'docker-compose.yml').read_text()
+    assert '"1.6.0"' in lire('sbom.py') and "b'cert-fingerprints'" in lire('controle-image.sh')
+
+
+@pytest.mark.parametrize('arch', ['amd64', 'arm64'])
+def test_image_de_guacd_de_la_bonne_architecture(tmp_path, monkeypatch, arch):
+    import importlib.util
+    import json
+    spec = importlib.util.spec_from_file_location('oci_extraire', A / 'oci-extraire.py')
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    pieces = {'index': {'manifests': [{'digest': a, 'platform': {'os': 'linux', 'architecture': a, **v}} for a, v in
+                                      (('amd64', {}), ('arm64', {'variant': 'v8'}), ('arm', {'variant': 'v7'}), ('386', {}))]}}
+    for a in ('amd64', 'arm64'):
+        pieces |= {a: {'config': {'digest': f'c-{a}'}, 'layers': []}, f'c-{a}': {'architecture': a, 'os': 'linux'}}
+    monkeypatch.setattr(m, 'jeton', lambda depot: '')
+    monkeypatch.setattr(m, 'lire', lambda depot, j, genre, e, types='', sortie=None: json.dumps(pieces[e]))
+    monkeypatch.setattr('sys.argv', ['x', 'd/i', 'index', str(tmp_path / 'r'), '--arch', arch])
+    assert m.main() == 0 and json.loads((tmp_path / 'r' / '.oci-image.json').read_text())['config'] == f'c-{arch}'
+    pieces[f'c-{arch}']['architecture'] = 'autre'
+    monkeypatch.setattr('sys.argv', ['x', 'd/i', 'index', str(tmp_path / 's'), '--arch', arch])
+    with pytest.raises(SystemExit, match=f'linux/{arch} attendu'):
+        m.main()
+
+
 def test_socle_avec_etats_scelles_exige():
     """klab scelle le mot de passe de l'appliance dans le socle (0.0.2) : un socle d'avant est refusé."""
     t = lire('build-appli.sh')

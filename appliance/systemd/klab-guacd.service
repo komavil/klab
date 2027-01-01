@@ -1,11 +1,11 @@
 [Unit]
-Description=klab : guacd 1.5.5 (FreeRDP 2.11.5, image amont guacamole/guacd figée en lecture seule ; 127.0.0.1:4822)
+Description=klab : guacd 1.6.0 (FreeRDP 2.11.7, image amont guacamole/guacd figée en lecture seule ; 127.0.0.1:4822)
 After=network-online.target
 Wants=network-online.target
 OnFailure=klab-echec.service
 
 [Service]
-# racine de l'image amont guacamole/guacd:1.5.5 (Alpine), extraite à la construction par empreinte, dans l'image
+# racine de l'image amont guacamole/guacd:1.6.0 (Alpine), extraite à la construction par empreinte, dans l'image
 # système en lecture seule ; guacd y tourne sous un compte sans privilège, /tmp et HOME privés en RAM
 RootDirectory=/usr/lib/klab/guacd
 MountAPIVFS=yes

@@ -18,6 +18,7 @@ import secrets
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 
 from .config import settings
+from .rebond import pour_guacd
 
 
 def _aes_key() -> bytes:
@@ -52,10 +53,14 @@ def encrypt_token(payload: dict) -> str:
     return base64.b64encode(json.dumps(envelope).encode("utf-8")).decode("ascii")
 
 
-def build_rdp_token(rebond_ip: str, width: int | None = None, height: int | None = None,
+def build_rdp_token(rebond_ip: str, empreinte: str, securite: str, width: int | None = None, height: int | None = None,
                     domain: str | None = None, password: str | None = None,
                     username: str | None = None) -> str:
     """Token de connexion RDP dynamique vers le rebond (IP relue depuis VCD).
+
+    `empreinte` (SHA-256 du certificat retenu pour ce lab) est obligatoire : guacd la compare avant d'envoyer le mot de
+    passe. `securite` vaut « nla » ou « tls », jamais « any » : avec « any », un équipement qui répond à la place du rebond
+    peut imposer le chiffrement RDP d'origine, sans certificat, et recevoir le mot de passe.
 
     `domain` / `password` permettent d'ouvrir la session avec le **compte domaine**
     du lab (`<NETBIOS>\\Administrateur`, mdp propre) au lieu du compte local : sans ça,
@@ -70,6 +75,9 @@ def build_rdp_token(rebond_ip: str, width: int | None = None, height: int | None
     """
     if not rebond_ip:
         raise RuntimeError("IP du rebond inconnue")
+    if securite not in ("nla", "tls"):
+        raise RuntimeError("sécurité RDP inattendue")
+    certificat = pour_guacd(empreinte)
     pwd = password if password is not None else settings.REBOND_RDP_PASSWORD
     if not pwd:
         raise RuntimeError("mot de passe RDP du rebond non défini (aucun secret en dur)")
@@ -79,11 +87,13 @@ def build_rdp_token(rebond_ip: str, width: int | None = None, height: int | None
         "username": username or settings.REBOND_RDP_USER,
         "password": pwd,                            # FIXE, injecté chiffré
         "domain": domain or "",                     # champ domaine séparé (forme prouvée 2026-11-16) ; vide = compte local
-        "security": "any",
-        "ignore-cert": "true",
+        "security": securite,
+        "ignore-cert": "false",
+        "cert-tofu": "false",                       # guacd ne retient rien lui-même : seule l'empreinte ci-dessous compte
+        "cert-fingerprints": certificat,
         "server-layout": "fr-fr-azerty",            # clavier FR AZERTY
         # Presse-papier bidirectionnel poste utilisateur <-> rebond.
-        # Guacamole active le presse-papier PAR DÉFAUT ; on le rend explicite. guacd 1.5.5 ne
+        # Guacamole active le presse-papier PAR DÉFAUT ; on le rend explicite. guacd ne
         # désactive que si la valeur vaut "true" (toute autre valeur = actif), donc "false" = actif.
         # `clipboard-encoding` n'existe PAS pour RDP (VNC only) ; la sync réelle avec le presse-papier
         # du navigateur est câblée côté client (rdp-window.html : onclipboard / createClipboardStream).

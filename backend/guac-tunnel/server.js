@@ -15,6 +15,13 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const GuacamoleLite = require('guacamole-lite');
+const ClientConnection = require('guacamole-lite/lib/ClientConnection.js');
+
+// guacamole-lite 1.2.0 ouvre quand même la connexion vers guacd, mot de passe compris, après un jeton refusé : bloqué ici.
+const ouvrir = ClientConnection.prototype.connect;
+ClientConnection.prototype.connect = function connect(options) {
+  if (this.state === this.STATE_OPEN) ouvrir.call(this, options);
+};
 
 function env(nom) {
   return process.env['KLAB_' + nom];
@@ -89,7 +96,7 @@ const clientOptions = {
   crypt: { cypher: 'AES-256-CBC', key: KEY },
   // Options RDP par défaut (surchargeables par le token forgé côté backend).
   connectionDefaultSettings: {
-    rdp: { 'ignore-cert': true, security: 'any', 'enable-wallpaper': true, 'server-layout': 'fr-fr-azerty' },
+    rdp: { 'ignore-cert': 'false', 'cert-tofu': 'false', 'enable-wallpaper': true, 'server-layout': 'fr-fr-azerty' },
   },
   log: { level: env('GUAC_LOG') || 'NORMAL' },
 };
@@ -100,6 +107,15 @@ const guacdOptions = { host: GUACD_HOST, port: GUACD_PORT };
 // Jeton à usage unique et de courte durée (forgé par le backend : champs « expiration » en ms et « jti ») ; un jeton
 // expiré, sans ces champs ou déjà servi est refusé avant toute connexion à guacd.
 const servis = new Map();          // jti -> expiration
+// Identité du rebond : sans empreinte de certificat, ou avec une sécurité RDP sans certificat, rien ne part vers guacd.
+const EMPREINTE = /^sha256(:[0-9a-f]{2}){32}$/;
+function rebondVerifiable(settings) {
+  const c = settings && settings.connection;
+  if (!c || !EMPREINTE.test(String(c['cert-fingerprints'])) || (c.security !== 'nla' && c.security !== 'tls')) return false;
+  c['ignore-cert'] = 'false';
+  c['cert-tofu'] = 'false';
+  return true;
+}
 const callbacks = {
   processConnectionSettings: (settings, callback) => {
     const now = Date.now();
@@ -109,6 +125,7 @@ const callbacks = {
     if (!Number.isFinite(exp) || exp < now || !jti || jti.length > 64) return callback(new Error('jeton expiré ou invalide'));
     if (servis.has(jti)) return callback(new Error('jeton déjà utilisé'));
     if (servis.size > 10000) return callback(new Error('trop de jetons en cours'));
+    if (!rebondVerifiable(settings)) return callback(new Error('certificat du rebond non fourni'));
     servis.set(jti, exp);
     return callback(undefined, settings);
   },

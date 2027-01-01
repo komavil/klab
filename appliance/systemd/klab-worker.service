@@ -31,7 +31,7 @@ RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
 # rien d'exécutable hors de l'image : ni /tmp privé, ni /run, ni le disque de données
 # outils de klibc (shell compris) du socle : sous /usr/lib, mais jamais exécutables par ce service
 NoExecPaths=/ -/usr/lib/klibc
-ExecPaths=/usr/bin/python3 /usr/bin/python3.13 /usr/lib /lib /lib64
+ExecPaths=/usr/bin/python3 /usr/bin/python3.13 /usr/lib /lib -/lib64
 CapabilityBoundingSet=
 NoNewPrivileges=yes
 MemoryDenyWriteExecute=yes

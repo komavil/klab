@@ -33,6 +33,7 @@ Bureau à distance.
 - **Catalogue** par groupe d'utilisateurs
 - **Démarrage** avec suivi en direct et file d'attente
 - **Bureau Windows** dans le navigateur
+- **Certificat du rebond** vérifié avant l'envoi du mot de passe
 - **Temps restant** et accès aux machines du lab
 - **Limites** et sessions de tous les utilisateurs
 - **Connexion unique** : Keycloak, Entra ID et autres

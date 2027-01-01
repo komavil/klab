@@ -15,7 +15,7 @@ def test_sbom_complet(tmp_path):
     (tmp_path / "w.txt").write_text("cryptography-51.0.1-cp311-abi3-manylinux_2_34_x86_64.whl sha256:" + "a" * 64 +
                                     "\nsmbprotocol-1.18.0-py3-none-any.whl sha256:" + "b" * 64 + "\n")
     (tmp_path / "n.txt").write_text("guacamole-lite 0.7.3 sha512-xyz\nws 8.18.0 sha512-abc\n")
-    (tmp_path / "g.json").write_text(json.dumps({"reference": "guacamole/guacd:1.5.5", "digest": "sha256:" + "c" * 64}))
+    (tmp_path / "g.json").write_text(json.dumps({"depot": "guacamole/guacd", "empreinte": "sha256:" + "c" * 64}))
     sortie = tmp_path / "s.json"
     assert sbom.main(["--version", "0.0.1-alpha", "--wheels", str(tmp_path / "w.txt"), "--npm", str(tmp_path / "n.txt"),
                       "--ksocle", str(RACINE / "backend/app/_vendor/KSOCLE"), "--guacd", str(tmp_path / "g.json"),
@@ -27,7 +27,7 @@ def test_sbom_complet(tmp_path):
     assert noms["cryptography"]["purl"] == "pkg:pypi/cryptography@51.0.1"
     assert noms["smbprotocol"]["hashes"][0]["content"] == "b" * 64
     assert noms["guacamole-lite"]["purl"] == "pkg:npm/guacamole-lite@0.7.3"
-    assert noms["ksocle"]["version"] == "0.6.0" and noms["guacd"]["hashes"][0]["content"] == "c" * 64
+    assert noms["ksocle"]["version"] == "0.6.0" and noms["guacd"]["hashes"][0]["content"] == "c" * 64 and noms["guacd"]["version"] == "1.6.0"
 
 
 def test_roue_illisible():

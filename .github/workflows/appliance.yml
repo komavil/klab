@@ -55,7 +55,7 @@ jobs:
             apt-get install -y -qq --no-install-recommends python3-pytest python3-httpx python3-fastapi python3-uvicorn \
               python3-pydantic python3-yaml python3-qrcode python3-cryptography python3-bcrypt python3-dnspython \
               python3-email-validator python3-websockets python3-zstandard python3-asyncpg python3-defusedxml python3-jwt \
-              python3-pyvmomi python3-ldap3 python3-paramiko python3-multipart nodejs git openssl iproute2 \
+              python3-pyvmomi python3-ldap3 python3-paramiko python3-multipart nodejs postgresql-17 git openssl iproute2 \
               kmod openssh-client nftables rsyslog systemd gnupg gpgv >/dev/null
             useradd -m essais
             runuser -u essais -- python3 -B -m pytest -q -p no:cacheprovider appliance/tests tools/docs

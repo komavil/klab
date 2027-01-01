@@ -13,8 +13,7 @@
 #   klab-postgres : PostgreSQL 17 de Debian 13 (socket Unix, peer) ;
 #   klab-tunnel : guacamole-lite 1.2.0 + guacamole-common-js 1.5.0 (+ ws 8.23.0, deep-extend 0.6.0, versions de
 #     la production, archives npm vérifiées par leur empreinte SHA-512) sur Node.js 20 de Debian ;
-#   klab-guacd : guacd 1.5.5 (FreeRDP 2.11.5) = racine de l'image amont guacamole/guacd:1.5.5 de la production,
-#     épinglée par son empreinte (Debian 13 n'a ni guacd ni FreeRDP 2), lancée par RootDirectory= ;
+#   klab-guacd : guacd 1.6.0 (FreeRDP 2.11.7) = racine de l'image amont guacamole/guacd:1.6.0, épinglée par son empreinte (Debian 13 n'a ni guacd ni FreeRDP 2), lancée par RootDirectory= ;
 #   nginx de Debian 13 : HTTPS 443 devant l'API et le tunnel.
 #
 # Usage (root, via sudo : la signature se fait sous le compte appelant) :
@@ -34,6 +33,7 @@
 #         klab-<v>.ova                    VM EFI 4 vCPU / 8 Gio : disque système 8 Gio + disque de données 40 Gio
 #         klab-<v>-amd64.iso              installation EFI (serveur physique, Proxmox VE, Hyper-V, KVM, XCP-ng)
 #         klab-<v>-usb-amd64.img.xz       appliance complète sur clé USB
+#         klab-<v>-usb-arm64.img.xz       socle arm64 (--formats usb) : appliance pour Raspberry Pi, seul livrable arm64
 #         SHA256SUMS(.gpg)
 # Entre les deux : paire (socle, appli) ajoutée à dist/appli-<v>/klab.paires par
 # appliance/socle-immuable/outils/paires.py, puis signée ; refus des livrables sans elle.
@@ -71,6 +71,9 @@ done
 [ -n "${SUDO_USER:-}" ] || { echo "lancer par sudo (signature sous le compte appelant)" >&2; exit 1; }
 [ "$SANS" = 1 ] || [ -d "$SIGN" ] || { echo "--signature <GNUPGHOME> requis (clé de signature des images, hors dépôt)" >&2; exit 2; }
 [ -f "$DSOCLE/socle.env" ] || { echo "--socle <dossier des fichiers publiés du socle> requis" >&2; exit 2; }
+# architecture : celle du socle (amd64 si rien n'est dit) ; paquets, roues et image de guacd suivent, construction sur une machine de cette architecture
+ARCH="$(sed -n 's/^ARCH=//p' "$DSOCLE/socle.env" | tr -d '"')"; ARCH="${ARCH:-amd64}"
+case "$ARCH" in amd64) SUFFIXE="" ROUES=x86_64 ;; arm64) SUFFIXE="-arm64" ROUES=aarch64 ;; *) echo "architecture du socle inconnue : $ARCH" >&2; exit 2 ;; esac
 # l'appli scelle le mot de passe de l'appliance dans le socle (0.0.2) : sur un socle d'avant, elle ne démarrerait pas bien
 for d in "$DSOCLE" ${PREC:+"$PREC"}; do
   sv="$(sed -n 's/^VERSION=//p' "$d/socle.env" | tr -d '"')"
@@ -111,7 +114,7 @@ if [ "$ETAPE" = livrables ]; then
   install -d "$OUT"
   "$SOCLE/construction/construire.sh" assembler --socle "$DSOCLE" --cle-socle "$CLE_SOCLE" --appli "$A" --sortie "$OUT" --formats "$FORMATS" \
     --ovf "$ICI/ovf.py" --disque-go 8 --donnees-go 40 --usb-go 16
-  mv "$OUT/klab-$V.SHA256SUMS" "$OUT/SHA256SUMS"
+  mv "$OUT/klab-$V$SUFFIXE.SHA256SUMS" "$OUT/SHA256SUMS"
   # page qui prépare le fichier de setup : publiée avec l'ISO et l'OVA, sous les mêmes empreintes signées
   python3 -I "$ICI/../backend/app/_vendor/ksocle/page_setup/generer.py" "$ICI/setup/setup.json" --version "$V" --sortie "$OUT/klab-setup.html"
   (cd "$OUT" && sha256sum klab-setup.html >> SHA256SUMS)
@@ -183,13 +186,15 @@ telecharger() {   # url fichier sha256
 WHEELS_LISTE="$(cat <<'EOF'
 cryptography-51.0.1-cp311-abi3-manylinux_2_34_x86_64.whl 17805e0fa1d90997b0841d4091e7f96b333af9ad5807f6dfee3ea2e630f5ed54 https://files.pythonhosted.org/packages/fa/c2/26ca25185c0c1c42b6fbb1ec514c6fdf139be1d791c9071fd36d88987503/cryptography-51.0.1-cp311-abi3-manylinux_2_34_x86_64.whl
 cffi-2.0.0-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl c8d3b5532fc71b7a77c09192b4a5a200ea992702734a2e9279a37f2478236f26 https://files.pythonhosted.org/packages/98/df/0a1755e750013a2081e863e7cd37e0cdd02664372c754e5560099eb7aa44/cffi-2.0.0-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl
+cryptography-51.0.1-cp311-abi3-manylinux_2_34_aarch64.whl 5aab91224c3816f77309554a2ffa0d00df12c335fee028e17d448678a2bd71c3 https://files.pythonhosted.org/packages/d8/a3/f19ac90e40ed072adba27feaf0175302576da40773314ad5cb120781868c/cryptography-51.0.1-cp311-abi3-manylinux_2_34_aarch64.whl
+cffi-2.0.0-cp313-cp313-manylinux2014_aarch64.manylinux_2_17_aarch64.whl d48a880098c96020b02d5a1f7d9251308510ce8858940e6fa99ece33f610838b https://files.pythonhosted.org/packages/a9/f5/a2c23eb03b61a0b8747f211eb716446c826ad66818ddc7810cc2cc19b3f2/cffi-2.0.0-cp313-cp313-manylinux2014_aarch64.manylinux_2_17_aarch64.whl
 smbprotocol-1.18.0-py3-none-any.whl 73ff70f72b9f5276538dc499b7ee6bd4c30ab5687bb4630e31dd28c8dde1596d https://files.pythonhosted.org/packages/cd/51/c5f9aab0b8333cb442000c54d2e38c3b08f1ee617f03365c110724f51049/smbprotocol-1.18.0-py3-none-any.whl
 pyspnego-0.13.0-py3-none-any.whl 4a07cc2ad81db26518ba9e0103afd2564a99be51e3bf1b546d3a8095506fc53b https://files.pythonhosted.org/packages/46/0f/e56ff79456fbc447e97afb9dd4ba84181162e044008546cfca31cc4bd899/pyspnego-0.13.0-py3-none-any.whl
 EOF
 )"
 WHEELS=""
 while read -r f h u; do
-  [ -n "$f" ] || continue
+  case "$f" in *-none-any.whl|*_"$ROUES".whl) ;; *) continue ;; esac      # roues compilées : celles de l'architecture
   telecharger "$u" "$f" "$h"
   WHEELS="$WHEELS $f:$h"
 done <<< "$WHEELS_LISTE"
@@ -216,21 +221,23 @@ while read -r nom ver integ; do
   echo "$nom $ver $integ" >> "$OUT/npm-$V.txt"
 done <<< "$NPM_LISTE"
 
-echo "== guacd 1.5.5 (image amont guacamole/guacd:1.5.5 de la production, par empreinte)"
+echo "== guacd 1.6.0 $ARCH (image amont guacamole/guacd:1.6.0, par empreinte)"
 GUACD_DEPOT=guacamole/guacd
-GUACD_EMPREINTE=sha256:38232cae271361ef53db46faf5c49fe64049a1320a05b82c597425b69d6ce77e
+GUACD_EMPREINTE=sha256:8974eaa9ba32f713daf311e7cc8cd7e4cdfba1edea39eed75524e78ef4b08f4f     # index : amd64 et arm64
 G="$W/guacd"
-python3 -I "$ICI/oci-extraire.py" "$GUACD_DEPOT" "$GUACD_EMPREINTE" "$G" --cache "$BUILD/oci-cache"
+python3 -I "$ICI/oci-extraire.py" "$GUACD_DEPOT" "$GUACD_EMPREINTE" "$G" --arch "$ARCH" --cache "$BUILD/oci-cache"
 # inutiles à guacd, retirés : gestionnaire de paquets d'Alpine, busybox et ses liens (aucun shell dans cette racine) ;
-# autorité « NetLock Arany » : nom de fichier non ASCII, refusé dans une image (guacd ne contrôle aucun certificat par là)
+# autorités publiques : FreeRDP accepterait un certificat signé par l'une d'elles à la place de celui du rebond, seule
+# l'empreinte retenue pour le lab doit compter
 rm -rf "$G/sbin/apk" "$G/etc/apk" "$G/lib/apk" "$G/var/cache/apk" "$G/usr/share/apk"
 find "$G" -type l -lname '*busybox' -delete
 rm -f "$G/bin/busybox"
-find "$G/etc/ssl/certs" "$G/usr/share/ca-certificates" -name '*NetLock_Arany*' -delete
-find "$G/etc/ssl/certs" -xtype l -delete
+rm -rf "$G/usr/share/ca-certificates" "$G"/etc/ca-certificates* "$G"/etc/ssl*/certs "$G"/etc/ssl*/cert.pem
 NOMS="$(find "$G" -printf '%P\n' | LC_ALL=C grep -vE '^[A-Za-z0-9._+/@:,~=%-]*$' | head -5 || true)"
 [ -z "$NOMS" ] || { echo "guacd : noms de fichiers refusés dans une image : $NOMS" >&2; exit 1; }
-[ -f "$G/opt/guacamole/lib/libfreerdp2.so.2.11.5" ] || { echo "guacd : FreeRDP 2.11.5 absent" >&2; exit 1; }
+[ -f "$G/opt/guacamole/lib/libfreerdp2.so.2.11.7" ] || { echo "guacd : FreeRDP 2.11.7 absent" >&2; exit 1; }
+AUTORITES="$(find "$G" ! -type d \( -name 'ca-certificates*' -o -name 'ca-cert-*' -o -path '*/etc/ssl*' -name '*.pem' \) -print -quit)"
+[ -z "$AUTORITES" ] || { echo "guacd : autorités de certification dans l'image : $AUTORITES" >&2; exit 1; }
 cp "$G/.oci-image.json" "$OUT/guacd-$V.json"
 
 echo "== paquets Debian de klab, sur l'image du socle"
@@ -288,8 +295,8 @@ cp "$A_/sbom.cdx.json" "$OUT/klab-$V-sbom.cdx.json"
 install -D -m 0644 "$P/vex.cdx.json" "$R/usr/share/klab/vex.cdx.json"
 # logo, nom et couleur de l'appli à l'écran de la machine (outils/ecran-appli.py du socle)
 for i in demarrage accueil nom couleur; do install -D -m 0644 "$P/ecran/$i.png" "$R/usr/share/plymouth/themes/socle/$i.png"; done
-printf '{"version": "%s", "built": "%s", "edition": "immuable", "commit": "%s", "guacd": "%s@%s"}\n' \
-  "$V" "$(date -u -d "@$SOURCE_DATE_EPOCH" +%F)" "$COMMIT" "$GUACD_DEPOT" "$GUACD_EMPREINTE" > "$A_/appliance.json"
+printf '{"version": "%s", "built": "%s", "edition": "immuable", "commit": "%s", "guacd": "%s@%s", "arch": "%s"}\n' \
+  "$V" "$(date -u -d "@$SOURCE_DATE_EPOCH" +%F)" "$COMMIT" "$GUACD_DEPOT" "$GUACD_EMPREINTE" "$ARCH" > "$A_/appliance.json"
 # lisibles par les comptes de service, écrits par root seul ; guacd garde les droits de son image
 find "$A_" -path "$A_/guacd" -prune -o -exec chmod u+rwX,go+rX,go-w {} +
 # unités propres à klab et complément à celle de l'administration ; les unités communes sont fabriquées dans l'image (configurer-systeme.sh)
@@ -337,7 +344,7 @@ for f in /usr/bin/login /usr/bin/sudo /etc/pam.d/login /usr/sbin/klab-ctl /usr/s
          /usr/bin/gpg /usr/sbin/nft /usr/bin/vmware-rpctool /usr/lib/klab/VERSION /usr/lib/klab/app/admin_main.py \
          /usr/lib/klab/app/static_admin/index.html /usr/lib/klab/app/_vendor/ksocle/kbak.py \
          /usr/lib/klab/app/_vendor/KSOCLE /usr/lib/klab/sbom.cdx.json /usr/share/klab/vex.cdx.json \
-         /usr/lib/klab/migrations/001_init.sql /usr/lib/klab/labs.yaml \
+         /usr/lib/klab/migrations/001_init.sql /usr/lib/klab/migrations/002_certificat_rebond.sql /usr/lib/klab/labs.yaml \
          /usr/lib/klab/guac-tunnel/node_modules/guacamole-lite/package.json \
          /usr/lib/klab/guacd/opt/guacamole/sbin/guacd /usr/lib/klab/conf/pg_hba.conf; do
   [ -e "$R$f" ] || { echo "image : $f absent" >&2; exit 1; }

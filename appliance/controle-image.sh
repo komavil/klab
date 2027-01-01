@@ -138,9 +138,9 @@ r = b''
 while b';' not in r:
     r += s.recv(65536)
 assert r.startswith(b'4.args,13.VERSION_1_5_0,'), r[:80]
-for p in (b'resize-method', b'server-layout', b'normalize-clipboard', b'disable-copy'):
+for p in (b'resize-method', b'server-layout', b'normalize-clipboard', b'disable-copy', b'cert-fingerprints', b'cert-tofu'):
     assert p in r, p
-print('guacd : greffon RDP chargé (protocole 1.5.0 ; resize-method, server-layout, presse-papier)')
+print('guacd : greffon RDP chargé (protocole 1.5.0 ; resize-method, server-layout, presse-papier, empreinte du certificat)')
 PY
 grep -q 'worker' "$C/worker.log" || { cat "$C/worker.log" >&2; echo "worker : aucun démarrage" >&2; exit 1; }
 ! grep -qi 'Traceback' "$C/worker.log" || { cat "$C/worker.log" >&2; echo "worker : exception" >&2; exit 1; }

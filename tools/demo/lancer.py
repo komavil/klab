@@ -374,6 +374,12 @@ async def inserer_donnees(dsn: str, utilisateur: str, admin: bool, thumbs: Path)
                                 etape="Instanciation du template VCD" if statut == "deploying" else "")
             if ip:
                 await acces(sid, lab, ip)
+            if statut == "ready":                    # rebond dont le certificat a changé, et une approbation passée
+                await con.execute("UPDATE lab_session SET rebond_cert=$2, rebond_cert_refuse=$3, rebond_cert_refuse_le=now() "
+                                  "WHERE id=$1", sid, secrets.token_hex(32), secrets.token_hex(32))
+                await con.execute("INSERT INTO rebond_cert_audit (auteur, session_id, user_upn, lab_id, rebond_ip, ancienne, "
+                                  "nouvelle) VALUES ($1,$2,$3,$4,$5::inet,$6,$7)", utilisateur, sid, upn, lab, ip,
+                                  secrets.token_hex(32), secrets.token_hex(32))
         for k, upn in enumerate(["stagiaire05@exemple.test", "stagiaire06@exemple.test"]):
             await session(upn, upn, False, "catalogue-lab_annuaire-multisite", "queued", debut_min=12 - 5 * k)
     finally:
