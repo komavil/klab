@@ -26,12 +26,3 @@ def pytest_collection_modifyitems(items):
     for i in items:
         if i.path.parent.name == 'commun' and i.originalname in SANS_OBJET:
             i.add_marker(pytest.mark.skip(reason=SANS_OBJET[i.originalname]))
-
-
-@pytest.fixture(autouse=True)
-def _declaration_relue():
-    """Les modules de klab_socle prennent le moteur à leur import : relus avec lui à chaque essai."""
-    for x in [x for x in sys.modules if x.startswith('klab_socle.')]:
-        del sys.modules[x]
-        delattr(sys.modules['klab_socle'], x.rsplit('.', 1)[1]) if hasattr(sys.modules['klab_socle'], x.rsplit('.', 1)[1]) else None
-    yield

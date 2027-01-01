@@ -47,19 +47,16 @@ log = logging.getLogger("klab.admin")
 
 STATIQUE = Path(__file__).parent / "static_admin"
 NOM_KBAK = re.compile(r"^[A-Za-z0-9._-]{1,120}\.kbak$")
-CODE_RE = re.compile(r"[a-z0-9-]{1,64}")
 SECTIONS = ("portail", "vcd", "vcenter", "rebond", "quotas", "secrets")      # configuration signée
 TAILLE_JSON = 1 << 20
 TAILLE_MAX_KBAK = 8 << 30
 RESERVE_DONNEES = 1 << 30
 ENVOIS = ("/api/v1/immuable/maj/envoi/", "/api/v1/klab/backups/upload/")
 CONFIRMATIONS_MAX = 10                  # essais de confirmation par compte sur 5 minutes (le moteur compte aussi)
-NIVEAUX = {"danger": "crit", "warning": "warn", "warn": "warn", "info": "info"}
 
 TITRES_ALERTES = {
     "klab.portail": ("Portail à configurer : fournisseur OIDC, adresse et VCD", "Portal to configure: OIDC provider, address and VCD"),
     **{f"klab.cert.{k}": t for k, t in certificats.TEXTES.items()},
-    "klab.moteur": ("Système immuable injoignable : {e}", "Immutable system unreachable: {e}"),
 }
 
 _verrou_envoi = threading.Lock()
@@ -155,26 +152,17 @@ _setup_status = socle.acces.setup_status
 socle.acces.setup_status = lambda: dict(_setup_status(), restore=False, enrolment_hint="klab-ctl enroll-code (console)")
 
 
-# --- alertes : celles du système immuable (moteur root) et la configuration du portail
+# --- alertes de klab ; celles du moteur root sont ajoutées par ksocle.appliance.page
 def _portail_pret(conf: dict) -> bool:
     return bool(portail.pret() and (conf.get("portail") or {}).get("url_publique") and (conf.get("vcd") or {}).get("url"))
 
 
 def _problemes() -> list[dict]:
     try:
-        al = appeler_sync("alertes") or {}
         conf = appeler_sync("config_courante") or {}
-    except RuntimeError as e:
-        return [{"cle": "klab.moteur", "niveau": "crit", "code": "klab.moteur", "params": {"e": str(e)[:200]}}]
+    except RuntimeError:
+        return []                               # moteur muet : signalé par ksocle
     out = []
-    for code, a in sorted(al.items()):
-        if not isinstance(a, dict) or not CODE_RE.fullmatch(code) or code == "klab-a-configurer":
-            continue
-        cle = f"klab.socle.{code}"
-        socle.alertes.titres.setdefault(cle, (str(a.get("titre") or code)[:200] + " : {m}",
-                                              str(a.get("titre_en") or code)[:200]))
-        out.append({"cle": cle, "niveau": NIVEAUX.get(a.get("niveau"), "warn"), "code": cle,
-                    "params": {"m": str(a.get("message") or "")[:300]}})
     if not _portail_pret(conf):
         out.append({"cle": "klab.portail", "niveau": "info", "code": "klab.portail", "params": {}})
     return out + _certificats(conf)

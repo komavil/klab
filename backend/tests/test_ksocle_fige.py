@@ -19,9 +19,9 @@ def test_copie_chargee_depuis_vendor():
 def test_fichier_ksocle_et_dist_info():
     k = (VENDOR / "KSOCLE").read_text()
     assert "ksocle-0.6.0-py3-none-any.whl" in k
-    assert "93dec6c4557adaebc092c87b9109d0746013ee1e9107843000b6e9590e5155f3" in k
+    assert "ce6cd3209c86040732fa44d064b1bc9c93e6bcc96da08cf4270f87f6f14dd36d" in k
     assert (VENDOR / "ksocle-0.6.0.dist-info" / "METADATA").is_file()
-    assert "1eaf91f" in (VENDOR / "__init__.py").read_text()
+    assert "91d8de1" in (VENDOR / "__init__.py").read_text()
 
 
 def test_statiques_communs_presents():

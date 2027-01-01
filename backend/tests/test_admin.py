@@ -233,15 +233,19 @@ def test_phrase_des_sauvegardes_detenue_par_root(admin):
     assert c.get("/api/v1/klab/backups").json()["phrase_definie"] is True
 
 
-def test_alertes(admin):
+def test_alertes(admin, monkeypatch):
     c, main, m, d = admin
-    p = {x["cle"]: x for x in main._problemes()}
-    assert p["klab.socle.integrite-ko"]["niveau"] == "crit"
-    assert "klab.socle.klab-a-configurer" not in p and not any("Invalide" in k for k in p)
-    assert "klab.portail" in p                          # Keycloak et VCD pas encore réglés
+    monkeypatch.setattr(main.immuable, "chemin", "moteur.sock")
+    main.socle.alertes.tour()
+    p = main.socle.alertes.problemes()
+    moteur = [x for x in p if x["code"] == "immuable"]
+    assert [(x["niveau"], x["params"]["titre_en"]) for x in moteur] == [("crit", "Integrity")]     # une seule fois, l'information reste à sa page
+    assert "klab.portail" in {x["cle"] for x in p}      # Keycloak et VCD pas encore réglés
     m.injoignable = True
     try:
-        assert [x["code"] for x in main._problemes()] == ["klab.moteur"]
+        main.socle.alertes.tour()
+        main.socle.alertes.tour()                       # muet deux fois de suite : signalé, les dernières alertes connues restent
+        assert {x["code"] for x in main.socle.alertes.problemes() if x["niveau"] == "crit"} == {"immuable", "immuable.moteur"}
         assert c.get("/api/v1/klab/portal").status_code == 503
     finally:
         m.injoignable = False

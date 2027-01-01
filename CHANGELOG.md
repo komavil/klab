@@ -11,6 +11,7 @@ First public version.
 - **Remaining time** and access to the lab machines
 - **Single sign-on** for users, two-factor codes for administrators
 - **Backup**, encrypted, by hand or scheduled
+- **HTTPS certificate**: import your own
 - **Theme**: light or dark
 - **Languages**: English, French
 - **OVA, ISO, USB image or Docker**
