@@ -21,17 +21,11 @@ from ksocle.admin.ctl import secours
 from .version import VERSION
 
 NOM = "klab"
-# Menu d'aide de la barre du haut : klab est un portail interne, sans page publique (ni site produit, ni Prérequis,
-# ni manuel, ni KB en ligne). Les quatre entrées par défaut de ksocle (pages kapsule) sont masquées côté serveur ;
-# l'interface d'administration ajoute seulement « Prérequis » vers sa page locale Ports (static_admin/app.js,
-# SOCLE.aide). Sans entrée, le logo reste un simple lien vers l'accueil.
-AIDE = {"site": None, "prerequis": None, "documentation": None, "kb": None}
 
 
 def appli() -> Appli:
     a = Appli.depuis_env(NOM, VERSION, base=Path(os.environ.get("KLAB_DONNEES", "/data")) / "klab.sqlite")
     a.confirmer_acces = True             # identité redemandée pour ouvrir un accès, changer ou lire une sauvegarde
-    a.aide = dict(AIDE)
     a.reglages_scelles = ("portail_acces",)      # groupes du portail : scellés avec les comptes et le fournisseur OIDC
     return a
 

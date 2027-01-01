@@ -478,6 +478,10 @@ def test_insertions_avec_les_noms_des_colonnes():
     assert not fautes
 
 
+def test_reinitialisation_incomplete_443_ferme():
+    assert '\nConditionPathExists=!/run/socle/conf/reinit.json\n' in (APPLIANCE / 'conf' / 'nginx-durci.conf').read_text().split('[Service]')[0]
+
+
 @pytest.mark.parametrize('u', ['portail', 'worker', 'tunnel'])
 def test_reinitialisation_incomplete_ni_portail_ni_labs(u):
     """Comme le service commun : rien ne démarre avec les anciens comptes."""
@@ -489,14 +493,23 @@ def test_arret_du_tunnel_borne():
     assert '\nTimeoutStopSec=10s\n' in (SYSTEMD / 'klab-tunnel.service').read_text()
 
 
-def test_labs_absents_pas_un_echec_au_journal(k, monkeypatch):
-    """Fichier des labs jamais écrit : code 66 attendu, l'unité éphémère n'est pas « en échec »."""
-    from test_revue_securite import analyse_systemd_run
-    vus = []
-    monkeypatch.setattr(k.p.m, '_run', lambda cmd, *a: vus.append(cmd) or subprocess.CompletedProcess(cmd, 66, b'', b''))
-    assert k.p.lire_labs() is None and '--property=SuccessExitStatus=66' in vus[0]
-    assert not [x for x in k.p.commande(962, ['x']) if 'SuccessExitStatus' in x]
-    assert analyse_systemd_run(vus[0]) == ''
+def test_labs_absents_pas_un_echec_au_journal(k, tmp_path, monkeypatch):
+    """Fichier des labs jamais écrit : la lecture réussit sans rien rendre, l'unité éphémère n'est pas « en échec »."""
+    sorties = []
+
+    def joue(cmd, *a):
+        p = subprocess.run([sys.executable, *cmd[cmd.index('-I'):]], capture_output=True, timeout=30)
+        sorties.append(p.returncode)
+        return p
+    monkeypatch.setattr(k.p.m, '_run', joue)
+    monkeypatch.setattr(k.p, 'LABS', str(tmp_path / 'labs-overrides.yaml'))
+    assert k.p.lire_labs() is None
+    (tmp_path / 'labs-overrides.yaml').write_text('labs: {}\n')
+    assert k.p.lire_labs() == 'labs: {}\n' and sorties == [0, 0]
+    (tmp_path / 'labs-overrides.yaml').unlink()
+    (tmp_path / 'labs-overrides.yaml').symlink_to('/etc/hostname')
+    with pytest.raises(ValueError, match='illisible'):
+        k.p.lire_labs()
 
 
 def test_sonde_de_guacd_hors_du_journal():

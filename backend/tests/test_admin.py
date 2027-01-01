@@ -105,15 +105,15 @@ def test_public_sans_session(env):
     assert s["enrolment_hint"] == "klab-ctl enroll-code (console)"
 
 
-def test_menu_aide_sans_lien_kapsule(env):
-    """klab n'a pas de page publique : le serveur ne donne aucune adresse kapsule au menu d'aide (app/admin_ctl.py
-    AIDE ; l'interface ajoute seulement Prérequis → page Ports locale, test_menu_aide.py)."""
+def test_menu_aide_vers_le_site(env):
+    """Les quatre entrées, en français et en anglais, aux adresses par défaut de ksocle."""
+    from ksocle.aide import ENTREES, liens_aide_langues
     c, *_ = env
     for url in ("/api/v1/about", "/api/v1/auth/methods"):
         r = c.get(url)
         assert r.status_code == 200, url
-        assert r.json()["aide"] == {"fr": {}, "en": {}}, url
-        assert "kapsule" not in r.text, url
+        aide = r.json()["aide"]
+        assert aide == liens_aide_langues("klab") and [list(aide[x]) for x in ("fr", "en")] == [list(ENTREES)] * 2, url
 
 
 def test_routes_klab_fermees_sans_session(env):

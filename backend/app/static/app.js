@@ -214,10 +214,7 @@ function rendreNav() {
   nav.innerHTML = `<div class="nav-group"><div class="nav-group-title">${esc(t('nav.labs'))}</div>${NAV.map(item).join('')}</div>` +
     (ME && ME.is_admin ? `<div class="nav-group"><div class="nav-group-title">${esc(t('nav.admin_groupe'))}</div>${item({ id: 'admin', href: 'admin.html', ico: 'admin', cle: 'nav.admin' })}</div>` : '');
 }
-/* menu d'aide : klab est un portail interne sans page publique (pas de site produit, de Prérequis, de manuel ni de
-   KB sur kapsule) et le portail ne sert pas de documentation : aucune entrée, le logo reste un lien vers l'accueil.
-   Une entrée = adresse https (gabarit {langue} permis), null = masquée. */
-const AIDE_LIENS = { site: null, prerequis: null, documentation: null, kb: null };
+/* menu d'aide du logo : pages de klab sur le site komavil, adresses par défaut de ksocle */
 function rendreTopbar() {
   const tb = $('#topbar');
   if (!tb) return;
@@ -227,7 +224,7 @@ function rendreTopbar() {
     `<div class="tb-user-zone"><button type="button" class="tb-user" id="tb-user" aria-haspopup="menu" aria-expanded="false" aria-controls="menu-user">` +
     `<span class="avatar" id="tb-avatar">?</span><span class="tb-ident"><span id="tb-nom">…</span><span class="tb-role" id="tb-role"></span></span>` +
     `${svg(ICO.chevron, 'chevron')}</button><div class="menu-user" id="menu-user" role="menu" hidden></div></div>`;
-  if (window.KAide) window.KAide.monter($('.brand', tb), { appli: 'klab', langue: LANGUE, liens: AIDE_LIENS, defauts: false });
+  if (window.KAide) window.KAide.monter($('.brand', tb), { appli: 'klab', langue: LANGUE });
   const bt = $('#tb-user'), menu = $('#menu-user');
   function basculer(ouvrir) {
     const ouvert = ouvrir === undefined ? menu.hidden : ouvrir;

@@ -207,6 +207,60 @@ LABS = {
         "access_plan": _acces(("supervision", "mon-01a", "198.51.100.61", "admin", "HTTPS")),
     },
 }
+# textes anglais des mêmes labs (--langue en) : captures anglaises sans contenu français
+LABS_EN = {
+    "catalogue-lab_annuaire-multisite": {
+        "title": "Multi-site directory", "category_label": "Directory & identity", "categories": ["directory"],
+        "short": "Active Directory forest across three routed sites: domain controllers, RODC, DNS, inter-site "
+                 "replication, GPO and OU delegation.",
+        "description": "Deploys a demonstration Active Directory forest spread over three routed sites: domain "
+                       "controllers, RODC, DNS and inter-site replication. A Windows jump host opens the "
+                       "administration consoles.",
+        "documentation": "## Goal\nAdminister a forest spread over three sites and check replication.\n"
+                         "## Access\n- **RDP** to the jump host from the desktop thumbnail.\n"
+                         "- From the jump host, RDP to `dc-01a`, `dc-01b` and `dc-01c`.\n"
+                         "## Exercises\n- Check replication (`repadmin /replsummary`).\n"
+                         "- Create an OU and delegate a right on it.\n- Apply a GPO and check with `gpresult /r`."},
+    "catalogue-lab_parefeu-ngfw": {
+        "title": "Next-generation firewall", "category_label": "NGFW firewall", "categories": ["network", "security"],
+        "short": "Firewall between LAN, DMZ and exit: zones, rules, NAT, IPsec VPN and logs.",
+        "description": "A virtual firewall protects a LAN and a DMZ: zones, filtering rules, NAT and an IPsec "
+                       "tunnel to a simulated remote site.",
+        "documentation": "## Goal\nSecure a site with zones and rules.\n## Exercises\n"
+                         "- Publish the DMZ web server.\n- Build a site-to-site IPsec VPN.",
+        "chips": ["Zones", "NAT", "IPsec", "Logs"]},
+    "catalogue-lab_hyperconvergence": {
+        "title": "3-node hyperconvergence", "category_label": "Virtualization", "categories": ["virtualization", "storage"],
+        "short": "Hyperconverged cluster of three nested nodes: distributed storage, live migration, HA.",
+        "description": "Three nested hypervisors form a cluster with distributed storage, to try live migration, "
+                       "high availability and the loss of a node.",
+        "documentation": "## Exercises\n- Migrate a running VM.\n- Power off a node and watch the recovery.",
+        "chips": ["Cluster", "HA", "Distributed storage", "Live migration"]},
+    "catalogue-lab_san-iscsi": {
+        "title": "iSCSI SAN storage", "category_label": "Storage", "categories": ["storage"],
+        "short": "Software iSCSI array, multipath, shared LUNs and array snapshots.",
+        "description": "A software array presents iSCSI LUNs to two servers; multipath, snapshots and replication.",
+        "documentation": "## Exercises\n- Create a LUN and present it.\n- Cut a path and check multipath.",
+        "chips": ["iSCSI", "Multipath", "LUN", "Snapshots"]},
+    "catalogue-lab_routage-bgp": {
+        "title": "BGP / OSPF dynamic routing", "category_label": "Network", "categories": ["network"],
+        "short": "Six virtual routers: OSPF inside the area, BGP between two autonomous systems, filtering.",
+        "description": "Six-router topology: internal OSPF, eBGP and iBGP sessions, filtering and preference policies.",
+        "documentation": "## Exercises\n- Bring up the OSPF adjacencies.\n- Establish eBGP and filter a prefix."},
+    "catalogue-lab_sauvegarde": {
+        "title": "Backup and restore", "category_label": "Data protection", "categories": ["storage", "security"],
+        "short": "Backup server, immutable repository and restore of VMs, files and applications.",
+        "description": "A backup server protects three VMs to an immutable repository; full restore, file restore "
+                       "and recovery test.",
+        "documentation": "## Exercises\n- Back up a VM.\n- Restore a deleted file.",
+        "chips": ["Immutable repository", "Restore", "Retention"]},
+    "catalogue-lab_supervision": {
+        "title": "Monitoring and logs", "category_label": "Operations", "categories": ["operations"],
+        "short": "Service monitoring, central syslog collection, alerts and dashboards.",
+        "description": "A monitoring stack collects metrics and logs from five servers; alerts and dashboards.",
+        "documentation": "## Exercises\n- Add a host to monitor.\n- Create an alert on a stopped service.",
+        "chips": ["Metrics", "Syslog", "Alerts"]},
+}
 # modèle présent dans le VCD simulé mais sans fiche : apparaît en minimal dans le catalogue et l'administration
 MODELE_SANS_FICHE = "catalogue-lab_modele-sans-fiche"
 
@@ -394,6 +448,7 @@ def main() -> int:
     ap.add_argument("--port", type=int, default=18480, help="port HTTP (pris s'il est libre) ; 0 = automatique")
     ap.add_argument("--utilisateur-simple", action="store_true", help="utilisateur connecté non administrateur")
     ap.add_argument("--scenario", choices=["complet", "vide", "vcd-injoignable"], default="complet")
+    ap.add_argument("--langue", choices=["fr", "en"], default="fr", help="langue des labs fictifs")
     ap.add_argument("--dossier", default=str(DEPOT / ".local" / "demo"), help="dossier temporaire parent")
     ap.add_argument("--garder", action="store_true", help="ne pas effacer le dossier temporaire à l'arrêt")
     o = ap.parse_args()
@@ -416,6 +471,9 @@ def main() -> int:
         port = port_libre(o.port)
         admin = not o.utilisateur_simple
         utilisateur = "admin.demo@exemple.test" if admin else "utilisateur.demo@exemple.test"
+        if o.langue == "en":
+            for cle, textes in LABS_EN.items():
+                LABS[cle].update(textes)
         ecrire_labs_yaml(dossier / "labs.yaml", o.scenario == "vide")
         ETAT_VCD["injoignable"] = o.scenario == "vcd-injoignable"
         ETAT_VCD["vide"] = o.scenario == "vide"

@@ -10,9 +10,6 @@
 window.SOCLE = {
   appli: 'klab',
   accueil: '#/tableau',
-  /* menu d'aide : le serveur masque les entrées kapsule (klab n'a pas de page publique, app/admin_ctl.py AIDE) ;
-     seule entrée : « Prérequis » vers la page locale Ports (flux réseau à ouvrir), adresse https de cette interface */
-  aide: { site: null, prerequis: location.origin + '/#/ports', documentation: null, kb: null },
   marque: grand => `<span class="marque${grand ? ' marque-lg' : ''}"><img class="logo logo-s" src="/static/logo.svg" alt=""><img class="logo logo-c" src="/static/logo-clair.svg" alt=""><span class="product">klab</span><span class="kl-marque-sous">${esc(t('kl.marque_sous'))}</span></span>`,
   get fonctions() {
     return [`${ICK.portail}${esc(t('kl.f_portail'))}`, `${ICA.bouclier}${esc(t('kl.f_immuable'))}`, `${ICA.m_maj}${esc(t('kl.f_maj'))}`,

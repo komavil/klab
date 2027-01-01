@@ -89,6 +89,7 @@ def _lire(nom: str, defaut: str) -> str:
 VERSION = _lire("VERSION", "0.0.1-alpha")
 COMMIT = _lire("COMMIT", "")
 EDITION = (lire("KLAB_EDITION", "conteneur") or "").strip().lower()
+APPLIANCE = EDITION == "immuable"
 
 app = FastAPI(title="klab", version=VERSION, lifespan=lifespan)
 
@@ -196,7 +197,7 @@ async def auth_login(request: Request, next: str = "/"):
     except HTTPException as e:
         c = connexion.cfg()
         a_regler = not c["emetteur"] or not c["client_id"]
-        return HTMLResponse(page_connexion.page(str(e.detail), a_regler, EDITION == "appliance", request.url.hostname),
+        return HTMLResponse(page_connexion.page(str(e.detail), a_regler, APPLIANCE, request.url.hostname),
                             503 if a_regler else 502, headers={"Cache-Control": "no-store"})
     resp = RedirectResponse(url)
     resp.set_cookie(auth.COOKIE_LIAISON, liaison, max_age=600, httponly=True, secure=settings.COOKIE_SECURE, samesite="lax",
@@ -1006,7 +1007,7 @@ def admin_lab_maintenance(lab_id: str, payload: dict,
 #  Édition « appliance immuable » (OVA) : chaque lab enregistré est signé dans la configuration de l'appliance
 #  (moteur root). L'administration de l'appliance est un service à part (app.admin_main, port 5480).
 # --------------------------------------------------------------------------- #
-if EDITION == "immuable":
+if APPLIANCE:
     from ksocle.appliance.page import Moteur
 
     _moteur = Moteur(lire("KLAB_SOCLE_SOCK", "") or "")
