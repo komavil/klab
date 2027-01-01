@@ -15,10 +15,10 @@ de l'appliance sont ceux du harnais.
 Modes :
   --mode compte   (défaut) compte administrateur posé (KLAB_ADMIN_PASSWORD_FILE) ; --totp : double authentification
                   exigée, à enrôler à la première connexion (QR code)
-  --mode premier  premier démarrage : pas de compte, code d'enrôlement (assistant de configuration)
+  --mode premier  premier démarrage : pas de compte, code de premier accès (assistant de configuration)
 
 Usage : .local/venv/bin/python tools/demo/lancer_admin.py [--mode compte|premier] [--totp] [--port 0]
-Une ligne « PRET {json} » (adresse, compte, mots de passe, nom de la machine, code d'enrôlement) est écrite quand
+Une ligne « PRET {json} » (adresse, compte, mots de passe, nom de la machine, code de premier accès) est écrite quand
 tout est prêt. Ctrl+C ou SIGTERM arrête tout et efface le dossier.
 """
 from __future__ import annotations
@@ -213,9 +213,9 @@ class MoteurSimule:
             st["alertes"].pop(a.get("code"), None)
             return {"alertes": st["alertes"]}
         if action == "config_courante":
-            return dict(json.loads(json.dumps(self.cfg)), n=st["config_n"],
-                        secrets={k: {"defini": v} for k, v in self.secrets.items()},
-                        labs={"signes": 6, "empreinte": secrets.token_hex(8)})
+            return {"n": st["config_n"], "etat": "valable", "config": dict(
+                json.loads(json.dumps(self.cfg)), secrets={k: {"defini": v} for k, v in self.secrets.items()},
+                labs={"signes": 6, "empreinte": secrets.token_hex(8)})}
         if action == "config_ecrire":
             self._confirmer(conf)
             modif = a.get("modif") or {}

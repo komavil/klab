@@ -152,6 +152,12 @@ _setup_status = socle.acces.setup_status
 socle.acces.setup_status = lambda: dict(_setup_status(), restore=False, enrolment_hint="klab-ctl enroll-code (console)")
 
 
+def _publique(d: dict | None) -> dict:
+    """Réponse du moteur ({n, etat, config}) : les réglages, et le numéro de leur version."""
+    d = d or {}
+    return {**(d.get("config") or {}), "n": d.get("n")}
+
+
 # --- alertes de klab ; celles du moteur root sont ajoutées par ksocle.appliance.page
 def _portail_pret(conf: dict) -> bool:
     return bool(portail.pret() and (conf.get("portail") or {}).get("url_publique") and (conf.get("vcd") or {}).get("url"))
@@ -159,7 +165,7 @@ def _portail_pret(conf: dict) -> bool:
 
 def _problemes() -> list[dict]:
     try:
-        conf = appeler_sync("config_courante") or {}
+        conf = _publique(appeler_sync("config_courante"))
     except RuntimeError:
         return []                               # moteur muet : signalé par ksocle
     out = []
@@ -197,7 +203,7 @@ socle.ports = lambda: lire_ports_js(STATIQUE / "ports-data.js")
 # --- assistant de configuration (bouton « Setup ») : étapes de l'appliance puis étapes communes
 def _conf() -> dict:
     try:
-        return appeler_sync("config_courante") or {}
+        return _publique(appeler_sync("config_courante"))
     except RuntimeError:
         return {}
 
@@ -394,7 +400,7 @@ async def sauvegarde_supprimer_commune(nom: str, request: Request):
 @app.get("/api/v1/klab/portal")
 async def portail_lire():
     """Réglages signés (secrets : « défini » seulement) et groupes du portail."""
-    d = await appeler("config_courante")
+    d = _publique(await appeler("config_courante"))
     return {"n": d.get("n"), **{k: d[k] for k in SECTIONS}, "labs": d["labs"], "acces": await asyncio.to_thread(portail.lire),
             "oidc": {"emetteur": (await asyncio.to_thread(socle.acces.oidc_cfg))["emetteur"]}}
 

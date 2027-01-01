@@ -28,7 +28,7 @@ chmod 644 /etc/systemd/system/klab*.service /etc/systemd/system/klab*.path /etc/
 rm -f /etc/nginx/sites-enabled/default
 # réseau : passe avant le DHCP par défaut du socle (90-socle-defaut), réécrit au démarrage (MAC de la première carte)
 printf '[Match]\nName=en* eth*\n\n[Network]\nDHCP=ipv4\n' > /etc/systemd/network/10-klab.network
-# bannière : le détail (adresse, empreinte, compte, code d'enrôlement, secours) est réécrit par klab-premier
+# bannière : le détail (adresse, empreinte, compte, code de premier accès, secours) est réécrit par klab-premier
 printf '\nklab \\l\n' > /etc/issue
 mkdir -p /etc/issue.d
 # sans numéro de version : /etc n'est pas remplacé par la voie « services », un fichier changé ici l'écarterait à chaque version

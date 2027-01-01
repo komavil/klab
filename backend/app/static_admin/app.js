@@ -33,15 +33,11 @@ SOCLE_ECRANS.appbackup = { fn: (a, c) => ecranSauvegardeKlab(a, c), titre: 'adm.
     'wiz.code_aide': "affiché à la console de l'appliance (bannière de démarrage) ; nouveau code : « klab-ctl enroll-code --new » à la console, en root",
     'sv.redemarrage_long': "klab ne répond pas après 5 minutes : regarder la console de l'appliance.",
     'sv.reglages': 'Planification et destination',
-    'sv.aide_local': "Dossier du disque de données de l'appliance. Vide = dossier des sauvegardes de l'appliance (même disque : à compléter par une copie ailleurs, NAS ou partage).",
-    'sv.d_dossier_local': "Dossier sur l'appliance",
   };
   const en = {
     'wiz.code_aide': 'shown at the appliance console (boot banner); new code: "klab-ctl enroll-code --new" at the console, as root',
     'sv.redemarrage_long': 'klab still does not answer after 5 minutes: look at the appliance console.',
     'sv.reglages': 'Schedule and destination',
-    'sv.aide_local': 'Folder on the appliance data disk. Empty = appliance backup folder (same disk: add a copy elsewhere, NAS or share).',
-    'sv.d_dossier_local': 'Folder on the appliance',
   };
   Object.assign(I18N.fr, fr);
   Object.assign(I18N.en, en);

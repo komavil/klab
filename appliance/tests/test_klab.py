@@ -47,6 +47,7 @@ def conf(m, **plus):
 def test_declaration():
     assert (D.nom, D.uid, D.entree, app_conf()['SOCLE_LABEL']) == ('klab', 966, 'admin_main', 'KLAB')
     assert D.redirections == {('tcp', 5480): 8443} and set(D.appelants) == {PORTAIL}
+    assert set(D.actions_intouchables) == {'sauvegarde_restaurer'}
 
 
 def test_unites_du_portail_declarees():
@@ -74,6 +75,60 @@ def test_portail_enferme():
         for x in ('NoNewPrivileges=yes', 'ProtectSystem=strict', 'CapabilityBoundingSet=', 'MemoryDenyWriteExecute=yes'):
             assert x in t.splitlines(), (u, x)
         assert all(d in s['InaccessiblePaths'] for d in ('/var/lib/klab/data', '/var/lib/klab/pgdata', '/etc/klab')), u
+
+
+def test_systemd_run_accepte_la_ligne_du_portail(k):
+    from test_revue_securite import analyse_systemd_run
+    assert analyse_systemd_run(k.p.commande(962, ['/usr/bin/true'], ecrit='/var/lib/x')) == ''
+
+
+PG = '/usr/lib/postgresql/17/bin'
+
+
+def test_initdb_seul_a_lancer_un_shell(k, tmp_path):
+    """initdb lance postgres et locale par /bin/sh ; aucune autre commande ni aucun service de la base n'y a droit."""
+    from test_revue_securite import analyse_systemd_run
+    def exe(cmd):
+        return [x.split('=', 2)[2].split() for x in cmd if x.startswith('--property=ExecPaths=')]
+    autres, init = exe(k.p.commande(962, ['x'])), exe(k.p.commande(963, ['x'], exe=k.p.EXEC_INITDB))
+    assert len(autres) == len(init) == 1 and init[0] == k.p.EXEC_INITDB.split()
+    assert not {'/usr/bin/dash', '/usr/bin/sh', '/bin/sh'} & set(autres[0]) and '/usr/bin/python3' not in init[0]
+    assert analyse_systemd_run(k.p.commande(963, ['/usr/bin/true'], ecrit='/var/lib/x', exe=k.p.EXEC_INITDB)) == ''
+    source = (APPLIANCE / 'klab_socle' / 'portail.py').read_text() + (APPLIANCE / 'klab_socle' / 'sauvegarde.py').read_text()
+    assert source.count('exe=EXEC_INITDB') == 1
+    for u in (APPLIANCE / 'systemd').glob('*.service'):
+        assert not re.search(r'^ExecPaths=.*/(da)?sh\b', u.read_text(), re.M), u.name
+
+
+@pytest.mark.skipif(not os.path.exists(f'{PG}/initdb') or os.geteuid() == 0, reason='PostgreSQL 17 absent, ou root')
+@pytest.mark.parametrize('permis', [True, False])
+def test_initdb_enferme(k, permis, tmp_path):
+    """Le bloc de controle-image.sh, avec le vrai initdb : base créée, et refusée avec les programmes des services (le contrôle voit le défaut)."""
+    t = (APPLIANCE / 'controle-image.sh').read_text()
+    bloc = t[t.index('unshare -m sh'):t.index('sed -e "s#/var/lib')]
+    # compte ordinaire : mêmes montages dans un espace de noms (newuidmap), et nobody à la place de postgres
+    bloc = bloc.replace('963', '65534').replace('unshare -m sh -ec \'', 'unshare -m --map-root-user --map-auto sh -ec \'chown 65534:65534 "$1/../pgdata"; ')
+    chemins = k.p.EXEC_INITDB if permis else k.p.EXEC_INITDB.replace('/usr/bin/dash /usr/bin/locale ', '')
+    (tmp_path / 'racine').mkdir()
+    (tmp_path / 'pgdata').mkdir(mode=0o700)
+    espace = ['unshare', '--map-root-user', '--map-auto', '-m']
+    if subprocess.run([*espace, 'true'], capture_output=True).returncode:
+        pytest.skip('espaces de noms refusés ici')
+    for d in (tmp_path, tmp_path.parent):
+        d.chmod(0o755)
+    r = subprocess.run(['sh', '-euc', f'C={tmp_path}; PG={PG}; EXE="{chemins}"\n{bloc}'], capture_output=True, text=True)
+    subprocess.run([*espace, 'chown', '-R', '0:0', str(tmp_path / 'pgdata')], check=True)
+    assert (r.returncode == 0) is permis, r.stderr
+    assert (tmp_path / 'pgdata' / 'PG_VERSION').exists() is permis
+    assert permis or 'Permission denied' in r.stderr
+
+
+def test_reponse_config_courante(k, monkeypatch):
+    """Ce que lit l'interface (admin_main._publique) : {n, etat, config}, avec toutes ses sections."""
+    r = k.op('config_courante')
+    sections = re.search(r'^SECTIONS = \((.*?)\)', (SITE / 'app' / 'admin_main.py').read_text(), re.M)[1]
+    assert set(r) == {'n', 'etat', 'config'}
+    assert {*re.findall(r'"(\w+)"', sections), 'labs', 'identite'} <= set(r['config'])
 
 
 def test_portail_ne_demande_que_la_signature_des_labs(k):

@@ -45,7 +45,7 @@ declarer(
     redirections={('tcp', 5480): 8443},
     env=lambda adresse, langue, secret: {'KLAB_ADRESSE_ANNONCEE': f'https://{adresse}:5480',
                                          'KLAB_SBOM': '/usr/lib/klab/sbom.cdx.json', 'KLAB_CONNEXION': '/run/klab-acces/connexion.json'},
-    banniere=lambda adresse: [f'Administration : https://{adresse or chr(92) + "4"}:5480/'],
+    banniere=lambda adresse: dict.fromkeys(('fr', 'en'), [['Administration', f'https://{adresse}:5480/' if adresse else 'port 5480']]),
     travaux={'vapp': Travail('changement en cours sur un lab', 'change in progress on a lab', 3600),
              'sauvegarde': Travail('sauvegarde en cours', 'backup in progress', 6 * 3600)},
     format=_format, premier=_portail('premier'), services=_portail('services'), occupe=_portail('occupe'),
@@ -54,4 +54,5 @@ declarer(
             'nginx.service'),
     actions=('labs_enregistrer', 'sauvegarde_creer', 'sauvegarde_planifiee', 'sauvegarde_phrase_definir',
              'sauvegarde_apercu', 'sauvegarde_restaurer', 'sauvegarde_supprimer'),
+    actions_intouchables={'sauvegarde_restaurer': ('restauration de la base en cours', 'database restore in progress')},
     appelants={PORTAIL: {'labs_enregistrer', 'apropos'}})

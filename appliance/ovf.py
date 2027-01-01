@@ -62,11 +62,11 @@ PROPS = [
      'letter, then letters, digits, "_" or "-".', 'Administrator account'),
     (f'{N}.admin_password', 'string', 'MaxLen(200)', '', True, 'Mot de passe administrateur',
      '12 caractères minimum ; c\'est aussi le mot de passe de l\'appliance (confirmations, console). Vide : un code '
-     'd\'enrôlement et un mot de passe de l\'appliance sont affichés sur la console de la VM. Les utilisateurs du portail '
+     'de premier accès et un mot de passe de l\'appliance sont affichés sur la console de la VM. Les utilisateurs du portail '
      'se connectent par leur fournisseur OIDC, jamais avec ce mot de passe.',
      'Compte administrateur',
-     'Administrator password', 'At least 12 characters; it is also the appliance password (confirmations, console). Empty: an '
-     'enrolment code and an appliance password are shown on the VM console. Portal users sign in through their OIDC '
+     'Administrator password', 'At least 12 characters; it is also the appliance password (confirmations, console). Empty: a '
+     'first access code and an appliance password are shown on the VM console. Portal users sign in through their OIDC '
      'provider, never with this password.',
      'Administrator account'),
     (f'{N}.admin_totp', 'boolean', '', 'false', False, 'Activer la double authentification (TOTP)',

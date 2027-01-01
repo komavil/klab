@@ -38,7 +38,7 @@ class Moteur:
         if c is not None and c != {"machine": MACHINE, "utilisateur": "klab-admin", "secret": MDP_APPLIANCE}:
             raise HTTPException(409, "confirmation refusée")
         if action == "config_courante":
-            return dict(self.conf)
+            return {"n": self.conf["n"], "etat": "valable", "config": {k: v for k, v in self.conf.items() if k != "n"}}
         if action == "alertes":
             return {"integrite-ko": {"niveau": "danger", "titre": "Intégrité", "titre_en": "Integrity",
                                      "message": "écart"}, "klab-a-configurer": {"niveau": "info"},
@@ -126,6 +126,20 @@ def test_routes_klab_fermees_sans_session(env):
 def test_csrf_exige(admin):
     c, *_ = admin
     assert c.put("/api/v1/klab/portal", json=conf()).status_code == 403
+
+
+def test_portail_lu_dans_la_reponse_du_moteur(admin, monkeypatch):
+    """Le moteur rend {n, etat, config} (contrat essayé par appliance/tests/test_klab.py) : page, alerte et assistant lisent `config`."""
+    c, main, m, _ = admin
+    monkeypatch.setitem(m.conf, "portail", {"url_publique": "https://labs.example"})
+    monkeypatch.setitem(m.conf, "vcd", {"url": "https://vcd.example"})
+    d = c.get("/api/v1/klab/portal").json()
+    assert d["n"] == 3 and d["portail"]["url_publique"] == "https://labs.example" and d["vcd"]["url"] == "https://vcd.example"
+    assert set(main.SECTIONS) | {"n", "labs", "acces", "oidc"} == set(d)
+    assert main._identite()["ntp"] == ["ntp.example"]
+    monkeypatch.setattr(main.portail, "pret", lambda: True)
+    monkeypatch.setattr(main.certificats, "probleme", lambda c: None)
+    assert "klab.portail" not in {x["cle"] for x in main._problemes()}
 
 
 def test_page_et_statiques(env):

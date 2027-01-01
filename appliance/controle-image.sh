@@ -10,8 +10,16 @@ rm -rf "$C"; install -d -m 0755 "$C"
 PG=/usr/lib/postgresql/17/bin
 install -d -o postgres -g postgres -m 0700 "$C/pgdata"
 install -d -o postgres -g postgres -m 0755 "$C/pgsock"
-setpriv --reuid=963 --regid=963 --clear-groups -- env -i PATH=/usr/bin LC_ALL=C.UTF-8 \
-  "$PG/initdb" -D "$C/pgdata" -U postgres --auth=peer -E UTF8 --locale=C.UTF-8 >/dev/null
+# comme klab-premier : seuls les programmes d'EXEC_INITDB (portail.py) sont exécutables
+EXE="$(sed -n "s/^EXEC_INITDB = '\(.*\)'$/\1/p" /usr/lib/klab-socle/klab_socle/portail.py)"
+[ -n "$EXE" ] || { echo "EXEC_INITDB introuvable dans portail.py" >&2; exit 1; }
+install -d "$C/racine"
+# shellcheck disable=SC2016,SC2086
+unshare -m sh -ec 'n=$1; shift; mount --rbind / "$n"; mount -o remount,bind,noexec "$n"
+  while [ "$1" != -- ]; do p=${1#-}; shift; if [ -e "$p" ]; then mount --bind "$p" "$n$p"; mount -o remount,bind,exec "$n$p"; fi; done; shift
+  exec /usr/sbin/chroot "$n" "$@"' sh "$C/racine" $EXE /usr/bin/setpriv -- \
+  /usr/bin/setpriv --reuid=963 --regid=963 --clear-groups -- /usr/bin/env -i PATH=/usr/bin LC_ALL=C.UTF-8 \
+  "$PG/initdb" -D "$C/pgdata" -U postgres --auth=peer -E UTF8 --locale=C.UTF-8 --data-checksums >/dev/null
 sed -e "s#/var/lib/klab/pgdata#$C/pgdata#" -e "s#/run/klab-pg#$C/pgsock#" \
   /usr/lib/klab/conf/postgresql.conf > "$C/postgresql.conf"
 setpriv --reuid=963 --regid=963 --init-groups -- env -i PATH=/usr/bin LC_ALL=C.UTF-8 \

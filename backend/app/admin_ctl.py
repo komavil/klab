@@ -2,7 +2,7 @@
 """Administration de l'appliance (ksocle, profil « local ») : paramètres partagés par le service (app.admin_main) et commandes de
 secours, lancées par le moteur root SOUS le compte klab (klab-ctl reset-admin, bannière de la console) :
 
-    python3 -m app.admin_ctl enroll-code [--new]   code d'enrôlement tant qu'aucun administrateur local n'existe
+    python3 -m app.admin_ctl enroll-code [--new]   code de premier accès tant qu'aucun administrateur local n'existe
     python3 -m app.admin_ctl reset-admin           comptes administrateurs locaux effacés, sessions fermées, nouveau code
     python3 -m app.admin_ctl version
 

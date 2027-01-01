@@ -80,18 +80,23 @@ ABSENT = 66
 
 
 # ============================================================================================== sous un compte de service
-def commande(uid: int, cmd: list[str], timeout: float = 60, ecrit: str = '') -> list[str]:
+# initdb lance postgres et « locale -a » par /bin/sh (popen) ; postgres, psql, pg_dump et pg_restore n'en ont pas besoin
+EXEC_INITDB = '/usr/bin/env /usr/bin/dash /usr/bin/locale /usr/lib /lib -/lib64'
+
+
+def commande(uid: int, cmd: list[str], timeout: float = 60, ecrit: str = '', exe: str = '') -> list[str]:
     """Ligne de commande d'une unité éphémère sous le compte `uid`, aussi enfermée que les services, sans réseau, qui n'écrit que
-    dans `ecrit`. m.en_compte ne connaît que le compte de l'administration."""
+    dans `ecrit` ; `exe` : ses seuls programmes, à la place de ceux des services. m.en_compte ne connaît que le compte de l'administration."""
     return ['systemd-run', '--quiet', '--pipe', '--wait', '--collect', '--expand-environment=no', f'--uid={uid}', f'--gid={uid}',
             '--property=DefaultDependencies=no', f'--property=RuntimeMaxSec={int(timeout) + 5}',
-            *([f'--property=ReadWritePaths={ecrit}'] if ecrit else []), *(f'--property={x}' for x in m.ENFERMEMENT),
+            *([f'--property=ReadWritePaths={ecrit}'] if ecrit else []), *(f'--property={x}' for x in m.ENFERMEMENT if not (exe and x.startswith('ExecPaths='))),
+            *([f'--property=ExecPaths={exe}'] if exe else []),
             '--property=PrivateNetwork=yes', '--property=RestrictAddressFamilies=AF_UNIX', '--',
             '/usr/bin/env', '-i', 'PATH=/usr/sbin:/usr/bin', 'LC_ALL=C.UTF-8', 'HOME=/nonexistent', *cmd]
 
 
-def sous(uid: int, cmd: list[str], timeout: float = 60, entree=None, ecrit: str = '', brut: bool = False):
-    return m._run(commande(uid, cmd, timeout, ecrit), timeout, entree, brut)
+def sous(uid: int, cmd: list[str], timeout: float = 60, entree=None, ecrit: str = '', brut: bool = False, exe: str = ''):
+    return m._run(commande(uid, cmd, timeout, ecrit, exe), timeout, entree, brut)
 
 
 def ecrire(uid: int, chemin: str, donnees: bytes, ecrit: str) -> None:
@@ -147,7 +152,7 @@ def premier(config: dict, etat: dict) -> None:
         os.chmod(chemin, mode)
     if not os.path.exists(os.path.join(PGDATA, 'PG_VERSION')):
         p = sous(POSTGRES, [f'{PG_BIN}/initdb', '-D', PGDATA, '-U', 'postgres', '--auth=peer', '-E', 'UTF8', '--locale=C.UTF-8',
-                            '--data-checksums'], 300, ecrit=PGDATA)
+                            '--data-checksums'], 300, ecrit=PGDATA, exe=EXEC_INITDB)
         if p.returncode:
             raise RuntimeError(f'initdb : {p.stderr.strip()[-500:]}')
         m.journal('base PostgreSQL créée')
