@@ -102,7 +102,7 @@ def sous(uid: int, cmd: list[str], timeout: float = 60, entree=None, ecrit: str 
 def ecrire(uid: int, chemin: str, donnees: bytes, ecrit: str) -> None:
     p = sous(uid, ['/usr/bin/python3', '-I', '-c', ECRIRE, chemin], 600, donnees, ecrit, True)
     if p.returncode:
-        raise RuntimeError(f'écriture de {chemin} refusée : {p.stderr.decode("utf-8", "replace").strip()[-300:]}')
+        raise RuntimeError(f'écriture de {chemin} refusée : {m.raison(p)}')
 
 
 def psql(sql: str, timeout: float = 60, borne: int = 65536) -> str | None:
@@ -129,7 +129,7 @@ def psql_admin(sql: str, base: str = 'postgres') -> str:
     p = sous(POSTGRES, [f'{PG_BIN}/psql', '-X', '-A', '-t', '-v', 'ON_ERROR_STOP=1', '-h', PG_SOCK, '-U', 'postgres', '-d', base,
                         '-c', sql], 120)
     if p.returncode:
-        raise RuntimeError(f'base : {p.stderr.strip()[-300:]}')
+        raise RuntimeError(f'base : {m.raison(p)}')
     return p.stdout.strip()
 
 
@@ -143,7 +143,7 @@ def premier(config: dict, etat: dict) -> None:
         if uid is None:                                           # dans un dossier du compte : créé sous ce compte
             p = m.en_compte(['/usr/bin/python3', '-I', '-c', 'import os, sys; os.makedirs(sys.argv[1], 0o700, exist_ok=True)', chemin], 30)
             if p.returncode:
-                raise RuntimeError(f'{chemin} : {p.stderr.strip()[-200:]}')
+                raise RuntimeError(f'{chemin} : {m.raison(p)}')
             continue
         if os.path.islink(chemin):
             raise RuntimeError(f'{chemin} est un lien symbolique : refusé')
@@ -154,7 +154,7 @@ def premier(config: dict, etat: dict) -> None:
         p = sous(POSTGRES, [f'{PG_BIN}/initdb', '-D', PGDATA, '-U', 'postgres', '--auth=peer', '-E', 'UTF8', '--locale=C.UTF-8',
                             '--data-checksums'], 300, ecrit=PGDATA, exe=EXEC_INITDB)
         if p.returncode:
-            raise RuntimeError(f'initdb : {p.stderr.strip()[-500:]}')
+            raise RuntimeError(f'initdb : {m.raison(p)}')
         m.journal('base PostgreSQL créée')
 
 
@@ -230,7 +230,7 @@ def services(d: dict, relancer: bool) -> bool:
     if relancer:
         u = (*(SERVICES if change else ()), *(('klab-tunnel.service',) if change_tunnel else ()))
         if u and (p := m._run(['systemctl', 'try-restart', '--no-block', *u], 60)).returncode:
-            raise RuntimeError(f'services du portail non relancés : {p.stderr.strip()[-300:]}')
+            raise RuntimeError(f'services du portail non relancés : {m.raison(p)}')
     return False
 
 
@@ -240,7 +240,7 @@ def lire_labs() -> str | None:
     if p.returncode == ABSENT:
         return None
     if p.returncode:
-        raise ValueError('fichier des labs modifiés illisible : ' + p.stderr.decode('utf-8', 'replace').strip()[-200:])
+        raise ValueError(f'fichier des labs modifiés illisible : {m.raison(p)}')
     return p.stdout.decode('utf-8', 'replace') or None
 
 

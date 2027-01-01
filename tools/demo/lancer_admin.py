@@ -281,6 +281,9 @@ class MoteurSimule:
             st["maj"] = {"debut": t, "etat": "inactive", "resultat": "success", "par": a.get("auteur") or "klab-admin",
                          "source": a.get("source") or "envoi", "couche": a.get("couche"), "journal": st["maj"]["journal"]}
             return {"ok": True}
+        if action == "certificat_lire":
+            return {"sujet": "CN=klab-demo-01", "emetteur": "CN=klab-demo-01", "autosigne": True, "fin": "2029-03-09 08:00:00",
+                    "noms": ["klab-demo-01", "192.0.2.20"], "sha256": ":".join(["1A", "C9", "5E", "07"] * 8)}
         if action == "voie_etat":
             return {"attente": st.get("attente"), "permises": ["services", "soft-reboot", "kexec", "complet"], "bloques": [],
                     "occupe": [], "pause": False, "reglages": st.setdefault("voies", {"services": True, "soft_reboot": True, "kexec": True}),

@@ -5,12 +5,14 @@ moteur commun est essayé par appliance/tests/commun. Rien n'est lancé ici : ni
 Lancer : python3 -m pytest appliance/tests -q (depuis la racine du dépôt)."""
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import http.server
 import importlib
 import json
 import os
 import re
+import signal
 import subprocess
 import sys
 import threading
@@ -100,6 +102,25 @@ def test_initdb_seul_a_lancer_un_shell(k, tmp_path):
         assert not re.search(r'^ExecPaths=.*/(da)?sh\b', u.read_text(), re.M), u.name
 
 
+def borne(*cmd, delai=120, input=None, **k):
+    """Commande bornée, tout son groupe arrêté ensuite : refusé (Docker), « unshare --map-auto » laisse un enfant qui garde la sortie
+    ouverte, et subprocess.run n'en revient jamais."""
+    with subprocess.Popen([str(x) for x in cmd], stdin=subprocess.DEVNULL if input is None else subprocess.PIPE, stdout=subprocess.PIPE,
+                          stderr=subprocess.PIPE, start_new_session=True, **k) as p:
+        try:
+            sortie, erreurs = p.communicate(input, timeout=delai)
+        finally:
+            with contextlib.suppress(ProcessLookupError):
+                os.killpg(p.pid, signal.SIGKILL)
+    return subprocess.CompletedProcess(cmd, p.returncode, sortie, erreurs)
+
+
+def espaces() -> bool:
+    """Espaces de noms permis ici : d'abord sans --map-auto, qui répond tout de suite."""
+    return (borne('unshare', '--map-root-user', '-m', 'true', delai=20).returncode == 0
+            and borne('unshare', '--map-root-user', '--map-auto', '-m', 'true', delai=20).returncode == 0)
+
+
 @pytest.mark.skipif(not os.path.exists(f'{PG}/initdb') or os.geteuid() == 0, reason='PostgreSQL 17 absent, ou root')
 @pytest.mark.parametrize('permis', [True, False])
 def test_initdb_enferme(k, permis, tmp_path):
@@ -111,13 +132,12 @@ def test_initdb_enferme(k, permis, tmp_path):
     chemins = k.p.EXEC_INITDB if permis else k.p.EXEC_INITDB.replace('/usr/bin/dash /usr/bin/locale ', '')
     (tmp_path / 'racine').mkdir()
     (tmp_path / 'pgdata').mkdir(mode=0o700)
-    espace = ['unshare', '--map-root-user', '--map-auto', '-m']
-    if subprocess.run([*espace, 'true'], capture_output=True).returncode:
+    if not espaces():
         pytest.skip('espaces de noms refusés ici')
     for d in (tmp_path, tmp_path.parent):
         d.chmod(0o755)
-    r = subprocess.run(['sh', '-euc', f'C={tmp_path}; PG={PG}; EXE="{chemins}"\n{bloc}'], capture_output=True, text=True)
-    subprocess.run([*espace, 'chown', '-R', '0:0', str(tmp_path / 'pgdata')], check=True)
+    r = borne('sh', '-euc', f'C={tmp_path}; PG={PG}; EXE="{chemins}"\n{bloc}', text=True)
+    assert borne('unshare', '--map-root-user', '--map-auto', '-m', 'chown', '-R', '0:0', tmp_path / 'pgdata').returncode == 0
     assert (r.returncode == 0) is permis, r.stderr
     assert (tmp_path / 'pgdata' / 'PG_VERSION').exists() is permis
     assert permis or 'Permission denied' in r.stderr
@@ -456,3 +476,9 @@ def test_insertions_avec_les_noms_des_colonnes():
     fautes = [f'{p.name} : {x}' for p in (SITE / 'app').glob('*.py')
               for x in re.findall(r'(?i)INSERT (?:OR \w+ )?INTO (?!main\.)[a-z_]+ (?:VALUES|SELECT)', p.read_text())]
     assert not fautes
+
+
+@pytest.mark.parametrize('u', ['portail', 'worker', 'tunnel'])
+def test_reinitialisation_incomplete_ni_portail_ni_labs(u):
+    """Comme le service commun : rien ne démarre avec les anciens comptes."""
+    assert unite(f'klab-{u}.service')['Unit']['ConditionPathExists'] == '!/run/socle/conf/reinit.json'

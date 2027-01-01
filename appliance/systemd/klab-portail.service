@@ -4,6 +4,8 @@ After=network-online.target klab-premier.service klab-socle.service klab-pg-init
 Wants=network-online.target klab-socle.service
 Requires=klab-premier.service klab-postgres.service klab-pg-init.service
 OnFailure=klab-echec.service
+# réinitialisation pas finie : jamais en service avec les anciens comptes
+ConditionPathExists=!/run/socle/conf/reinit.json
 
 [Service]
 User=klab-portail

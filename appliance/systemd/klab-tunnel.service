@@ -4,6 +4,8 @@ After=klab-premier.service klab-guacd.service
 Requires=klab-premier.service
 Wants=klab-guacd.service
 OnFailure=klab-echec.service
+# réinitialisation pas finie : jamais en service avec les anciens comptes
+ConditionPathExists=!/run/socle/conf/reinit.json
 
 [Service]
 User=klab-tunnel

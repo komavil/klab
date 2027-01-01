@@ -79,7 +79,7 @@ def creer(phrase: str, auteur: str, motif: str = 'manuelle') -> dict:
         r = p.sous(PORTAIL, [f'{p.PG_BIN}/pg_dump', '-Fc', '--no-owner', '--no-privileges', '-h', p.PG_SOCK, '-U', 'klab', '-d', 'klab'],
                    900, brut=True)
         if r.returncode:
-            raise RuntimeError(f'pg_dump : {r.stderr.decode("utf-8", "replace").strip()[-300:]}')
+            raise RuntimeError(f'pg_dump : {m.raison(r)}')
         labs = c.labs_clair(d)
         conf = {'format': FORMAT, 'version': 1, 'application': {k: d[k] for k in c.SECTIONS},
                 'secrets': {k: c.secret_clair(d, k) for k in d['secrets']}, 'cle_base': p.cle_base(), 'connexion': connexion()}
@@ -132,7 +132,7 @@ def _ouvrir(nom: str, phrase: str, w: str) -> tuple[dict, dict, dict, str]:
         r = subprocess.run(p.commande(m.UID, ['/usr/bin/python3', '-I', '-c', p.LIRE, os.path.join(DOSSIER, _nom(nom)), str(8 << 30)], 900),
                            stdin=subprocess.DEVNULL, stdout=f, stderr=subprocess.PIPE, timeout=900)
     if r.returncode:
-        raise m.Refus(f'lecture de {nom} refusée : {r.stderr.decode("utf-8", "replace").strip()[-300:] or "fichier absent"}')
+        raise m.Refus(f'lecture de {nom} refusée : {m.raison(r)}')
     ent = kb.lire_entete(local)
     kb.verifier_compatibilite(ent, 'klab', m._version())
     dossier = os.path.join(w, 'contenu')
@@ -206,7 +206,7 @@ def restaurer(nom: str, phrase: str, portee: str, auteur: str) -> dict:
                            1800, f.read(), brut=True)
             p.psql_admin('ALTER ROLE klab RESET ALL')             # réglages de rôle posés par le contenu rejoué
             if r.returncode:
-                raise RuntimeError(f'pg_restore : {r.stderr.decode("utf-8", "replace").strip()[-500:]}')
+                raise RuntimeError(f'pg_restore : {m.raison(r)}')
             m.ecrire_sur(p.CLE_BASE, cle + '\n', 0o600)
             v = cycle.changer(nv, f'restauration de {nom} ({portee})', auteur)
             p.services(nv, False)                                 # clé de la base : hors de la configuration, donc jamais vue « changée »
@@ -224,7 +224,7 @@ def restaurer(nom: str, phrase: str, portee: str, auteur: str) -> dict:
 def supprimer(nom: str, auteur: str) -> dict:
     r = m.en_compte(['/usr/bin/python3', '-I', '-c', 'import os, sys; os.unlink(sys.argv[1])', os.path.join(DOSSIER, _nom(nom))], 60)
     if r.returncode:
-        raise m.Refus(f'suppression refusée : {r.stderr.strip()[-200:]}')
+        raise m.Refus(f'suppression refusée : {m.raison(r)}')
     m.journal(f'sauvegarde {nom} supprimée par {m._auteur(auteur)}')
     return {'supprime': nom}
 
