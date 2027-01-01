@@ -65,7 +65,7 @@ def test_unite_de_l_administration():
     s = unite('klab.service')['Service']
     assert (s['User'], s['Group'], s['ProtectSystem'], s['CapabilityBoundingSet'], s['NoNewPrivileges']) == ('klab', 'klab', 'strict', '', 'yes')
     assert set(s['ReadWritePaths'].split()) == {'/var/lib/klab/data', '/var/lib/klab/maj', '/run/klab-acces'}
-    assert 'uvicorn app.admin_main:app ' in s['ExecStart'] and '--port 8443' in s['ExecStart']
+    assert '-m app._vendor.ksocle.serveur app.admin_main:app ' in s['ExecStart'] and '--port 8443' in s['ExecStart']
 
 
 def test_portail_enferme():

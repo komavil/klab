@@ -34,7 +34,11 @@ VCLOUD = "{http://www.vmware.com/vcloud/v1.5}"
 
 
 class VcdError(RuntimeError):
-    pass
+    """`code` : réponse HTTP de VCD, None si l'erreur n'en vient pas. Le texte peut contenir n'importe quel nombre (identifiant de vApp)."""
+
+    def __init__(self, message: str, code: int | None = None) -> None:
+        super().__init__(message)
+        self.code = code
 
 
 REPONSE_MAX = 64 << 20           # octets d'une réponse VCD
@@ -150,6 +154,19 @@ class VcdClient:
         r.raise_for_status()
         return r.json().get("record", [])
 
+    async def _query_tout(self, qtype: str) -> list[dict]:
+        """Toutes les pages : _query s'arrête à la première (128 objets)."""
+        out, page = [], 1
+        while True:
+            r = await self._get(f"/api/query?type={qtype}&format=records&pageSize=128&page={page}", json=True)
+            r.raise_for_status()
+            d = r.json()
+            lus = d.get("record", [])
+            out += lus
+            if not lus or len(out) >= int(d.get("total") or 0):
+                return out
+            page += 1
+
     # ----- Catalogue : templates de labs exposables -------------------------
     async def list_lab_templates(self) -> list[dict]:
         records = await self._query("adminVAppTemplate")
@@ -187,7 +204,7 @@ class VcdClient:
         instanciation avec un 400 DUPLICATE_NAME.
         """
         await self._ensure()
-        for rec in await self._query("adminVApp"):
+        for rec in await self._query_tout("adminVApp"):
             if rec.get("name") == name and rec.get("vdcName") == settings.VCD_VDC:
                 href = rec.get("href", "")
                 return {
@@ -200,6 +217,15 @@ class VcdClient:
                     "adopted": True,
                 }
         return None
+
+    async def vapp_absente(self, vapp_href: str, name: str | None) -> bool:
+        """Absence confirmée par une recherche (par identifiant, puis par nom). VCD répond 403 pour une vApp supprimée comme pour un
+        droit retiré : le VDC doit être visible, sinon une liste vide ne prouve rien (VcdError)."""
+        await self.vdc_href()
+        cible = _uuid_tail(vapp_href).lower()
+        return not any(_uuid_tail(rec.get("href", "")).lower() == cible
+                       or (name and rec.get("name") == name and rec.get("vdcName") == settings.VCD_VDC)
+                       for rec in await self._query_tout("adminVApp"))
 
     # ----- VM Windows d'une vApp (pour le bouton « Update Windows ») ---------
     async def list_vapp_windows_vms(self, vapp_name: str) -> list[dict]:
@@ -511,15 +537,18 @@ class VcdClient:
             headers["Content-Type"] = "application/vnd.vmware.vcloud.undeployVAppParams+xml"
             r = await self._http.post(f"{vapp_href}/action/undeploy", headers=headers, content=body)
         if r.status_code not in (200, 202, 204, 400):  # 400 = déjà undeployed
-            raise VcdError(f"undeploy échoué: {r.status_code} {r.text[:200]}")
+            raise VcdError(f"undeploy échoué: {r.status_code} {r.text[:200]}", r.status_code)
         return _first_task_href(r.text)
 
     async def delete(self, vapp_href: str) -> str | None:
         _vapp(vapp_href)
         await self._ensure()
         r = await self._http.delete(vapp_href, headers=self._auth_headers())
+        if r.status_code == 401:  # session expirée (attente longue) -> re-login
+            await self.login()
+            r = await self._http.delete(vapp_href, headers=self._auth_headers())
         if r.status_code not in (200, 202, 204):
-            raise VcdError(f"delete échoué: {r.status_code} {r.text[:200]}")
+            raise VcdError(f"delete échoué: {r.status_code} {r.text[:200]}", r.status_code)
         return _first_task_href(r.text)
 
 

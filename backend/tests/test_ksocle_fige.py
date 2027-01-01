@@ -1,4 +1,4 @@
-"""Copie figée de ksocle 0.6.0 (wheel e8b1483e…) : complète, intègre, chargée avant toute autre."""
+"""Copie figée de ksocle 0.6.0 (wheel b5ec5cd6…) : complète, intègre, chargée avant toute autre."""
 from pathlib import Path
 
 import app  # noqa: F401  (pose _vendor dans le chemin : avant ksocle)
@@ -19,9 +19,9 @@ def test_copie_chargee_depuis_vendor():
 def test_fichier_ksocle_et_dist_info():
     k = (VENDOR / "KSOCLE").read_text()
     assert "ksocle-0.6.0-py3-none-any.whl" in k
-    assert "e8b1483e1a3f107cb784ab8f216932498f0804a5a4d12d890be88503b6921edc" in k
+    assert "b5ec5cd6fcb8abe2b34d3a0cff6211173d84bbf415b173edc7ed5795fea26f5c" in k
     assert (VENDOR / "ksocle-0.6.0.dist-info" / "METADATA").is_file()
-    assert "1707b53" in (VENDOR / "__init__.py").read_text()
+    assert "89f6812" in (VENDOR / "__init__.py").read_text()
 
 
 def test_statiques_communs_presents():

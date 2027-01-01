@@ -19,3 +19,9 @@ First public version.
 - **Console**: short home screen, one language at a time
 - **Sign-in not set up yet**: a page links to administration
 - **Shutdown and restart** in seconds
+- **Lab removal**: reported as done only once VMware Cloud Director confirms it
+- **Lab removed while starting**: it stays removed
+- **Administration, Active Directory groups**: entered by account name or DN
+- **Administration, single sign-on**: a session lasts 4 hours at most
+- **Two-factor codes**: your password is asked to turn them on or off
+- **Setup assistant**: each step shows only what it sets

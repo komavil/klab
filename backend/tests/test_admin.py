@@ -5,6 +5,7 @@ sont celles de ksocle, essayées là-bas."""
 import importlib
 import json
 import os
+import re
 from pathlib import Path
 
 import pytest
@@ -301,6 +302,11 @@ def test_envoi_de_sauvegarde_sans_ecrasement(admin):
     r = c.put("/api/v1/klab/backups/upload/envoi-test.kbak", content=b"KBAK2", headers=XRW)
     assert r.status_code == 409 and (main.SAUVEGARDES / "envoi-test.kbak").read_bytes() == b"KBAK1"
     assert c.put("/api/v1/klab/backups/upload/x.tar", content=b"x", headers=XRW).status_code == 400
+    # plus de 1 Mio, limite des requêtes ordinaires : reçu en entier, avec ou sans taille annoncée
+    gros = b"KBAK" + os.urandom(3 << 20)
+    for nom, corps in (("gros-1.kbak", gros), ("gros-2.kbak", iter([gros[:1 << 20], gros[1 << 20:]]))):
+        r = c.put(f"/api/v1/klab/backups/upload/{nom}", content=corps, headers=XRW)
+        assert r.status_code == 200 and (main.SAUVEGARDES / nom).read_bytes() == gros, r.text
 
 
 def test_roles(admin):
@@ -329,6 +335,9 @@ def test_cache_et_taille(admin):
     r = c.put("/api/v1/klab/portal", content=b"{" + b" " * (2 << 20) + b"}",
               headers=dict(XRW, **{"Content-Type": "application/json"}))
     assert r.status_code == 413
+    for corps in (b" " * ((1 << 20) + 1), iter([b" " * (1 << 20), b" "])):       # avant toute connexion
+        r = c.post("/api/v1/auth/login", content=corps, headers=XRW)
+        assert r.status_code == 413 and r.json()["key"] == "corps.trop_grand"
 
 
 def test_assistant_sauvegarde_phrase_remise_a_root(admin, monkeypatch):
@@ -411,3 +420,9 @@ def test_assistant_lit_la_configuration_signee(env):
     assert etapes["syslog"].verifier() and etapes["heure"].verifier() and etapes["dns"].verifier()
     for i, menu in (("reseau", "Réseau"), ("heure", "Heure et fuseau horaire"), ("dns", "Réseau")):        # la page Système immuable n'y règle rien
         assert etapes[i].route == "" and f"console de la machine : menu « {menu} »" in etapes[i].aide["fr"]
+    # « Syslog » et « Mises à jour » mènent à la page Système immuable : ksocle n'y montre que la carte de l'étape, jamais « Éteindre » ni
+    # « Effacer » (D23, D32)
+    js = (Path(main.ksocle.chemin_web()) / "appliance" / "immuable.js").read_text()
+    cartes = dict(re.findall(r"(\w+): '([\w-]+)'", re.search(r"const IM_ETAPES = \{(.*?)\}", js)[1]))
+    assert {i for i, e in etapes.items() if e.route == "#/immuable"} == set(cartes) == {"syslog", "maj"}
+    assert all(f"'{c}')" in js for c in cartes.values())

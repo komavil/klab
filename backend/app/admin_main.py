@@ -25,7 +25,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 import ksocle
@@ -48,10 +48,8 @@ log = logging.getLogger("klab.admin")
 STATIQUE = Path(__file__).parent / "static_admin"
 NOM_KBAK = re.compile(r"^[A-Za-z0-9._-]{1,120}\.kbak$")
 SECTIONS = ("portail", "vcd", "vcenter", "rebond", "quotas", "secrets")      # configuration signée
-TAILLE_JSON = 1 << 20
 TAILLE_MAX_KBAK = 8 << 30
 RESERVE_DONNEES = 1 << 30
-ENVOIS = ("/api/v1/immuable/maj/envoi/", "/api/v1/klab/backups/upload/")
 CONFIRMATIONS_MAX = 10                  # essais de confirmation par compte sur 5 minutes (le moteur compte aussi)
 
 TITRES_ALERTES = {
@@ -88,6 +86,7 @@ SAUVEGARDES = Path(_a.donnees) / "sauvegardes"
 socle = Socle(_a, TITRES_ALERTES)
 portail = AccesPortail(socle)
 socle.publiques |= {"/api/v1/health"}
+socle.envois["/api/v1/klab/backups/upload/{nom}"] = None        # écrit en flux et borné par la route (TAILLE_MAX_KBAK)
 # liste des sauvegardes : opérateur ; tout le reste de /api/v1/klab : administrateur
 socle.regles[:0] = [
     (("GET", "HEAD"), "/api/v1/klab/backups/", "admin"),      # téléchargement d'un .kbak (secrets chiffrés)
@@ -257,19 +256,10 @@ app = FastAPI(title="klab administration", docs_url=None, redoc_url=None, openap
 
 
 @app.middleware("http")
-async def _taille(request: Request, suite):
-    """Corps JSON de 1 Mio au plus (les envois de fichiers ont leurs propres bornes) ; réponses de l'API jamais en
-    cache."""
-    p = request.url.path
-    if request.method not in ("GET", "HEAD") and not p.startswith(ENVOIS):
-        try:
-            n = int(request.headers.get("content-length") or 0)
-        except ValueError:
-            n = TAILLE_JSON + 1
-        if n > TAILLE_JSON or request.headers.get("transfer-encoding"):
-            return JSONResponse({"detail": "corps de requête trop grand (1 Mio au plus)"}, status_code=413)
+async def _sans_cache(request: Request, suite):
+    """Réponses de l'API jamais en cache. La taille des requêtes est bornée par ksocle (socle.envois)."""
     rep = await suite(request)
-    if p.startswith("/api/"):
+    if request.url.path.startswith("/api/"):
         rep.headers.setdefault("Cache-Control", "no-store")
     return rep
 

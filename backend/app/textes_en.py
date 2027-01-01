@@ -19,6 +19,7 @@ CATALOGUE: list[tuple[str, str]] = [
     ("fournisseur OIDC injoignable ou réponse refusée : {}", "OIDC provider unreachable or answer refused: {}"),
     ("fournisseur OIDC : HTTP {}", "OIDC provider: HTTP {}"),
     ("fournisseur OIDC : réponse JSON illisible", "OIDC provider: unreadable JSON answer"),
+    ("VCD n'a pas supprimé la vApp : elle existe toujours", "VCD did not delete the vApp: it still exists"),
     ("réponse VCD refusée ({} {}) : {}", "VCD answer refused ({} {}): {}"),
     ("réponse compressée refusée ({})", "compressed answer refused ({})"),
     ("réponse trop grande", "answer too large"),

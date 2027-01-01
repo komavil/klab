@@ -29,6 +29,8 @@ ACTIVE = ("deploying", "ready", "running")
 # (qui re-sélectionne status='destroying' à chaque tick) relance N destructions
 # concurrentes sur le même href (cause des « DESTROY ERROR » en rafale).
 _destroying: set = set()
+# Déploiements en vol : leur destruction attend qu'ils aient vu la demande et rendu l'adresse de la vApp créée.
+_deploying: set = set()
 # Références fortes des tâches de fond (sinon le GC peut les annuler en vol).
 _tasks: set = set()
 
@@ -43,17 +45,30 @@ def _log(msg: str) -> None:
     print(f"[worker] {dt.datetime.now().isoformat(timespec='seconds')} {msg}", flush=True)
 
 
-async def _set(con: asyncpg.Connection, sid, **fields) -> None:
+class Annule(Exception):
+    """La session n'est plus « en déploiement » : destruction demandée entre-temps."""
+
+
+async def _set(con: asyncpg.Connection, sid, si: str | None = None, **fields) -> bool:
+    """`si` : n'écrit que si la session a encore ce statut (relu et écrit d'un seul geste). Faux : rien n'a été écrit."""
     fields["updated_at"] = dt.datetime.now(dt.timezone.utc)
     cols = ", ".join(f"{k} = ${i+2}" for i, k in enumerate(fields))
-    await con.execute(f"UPDATE lab_session SET {cols} WHERE id = $1", sid, *fields.values())
+    vals = [sid, *fields.values()]
+    ou = ""
+    if si:
+        vals.append(si)
+        ou = f" AND status = ${len(vals)}::lab_status"
+    return await con.execute(f"UPDATE lab_session SET {cols} WHERE id = $1{ou}", *vals) != "UPDATE 0"
 
 
-async def _progress(con, sid, pct: int, step: str, status: str | None = None) -> None:
-    extra = {"progress": pct, "step": step}
-    if status:
-        extra["status"] = status
-    await _set(con, sid, **extra)
+async def _etape(con, sid, **fields) -> None:
+    """Écriture du déploiement : refusée dès que la session n'est plus « en déploiement »."""
+    if not await _set(con, sid, si="deploying", **fields):
+        raise Annule
+
+
+async def _progress(con, sid, pct: int, step: str) -> None:
+    await _etape(con, sid, progress=pct, step=step)
     _log(f"{sid} {pct}% {step}")
 
 
@@ -65,11 +80,13 @@ async def deploy_session(row: asyncpg.Record) -> None:
     lab_id = row["lab_id"]
     pool = db.pool()
     vcd = VcdClient()
+    cree = False
+    _deploying.add(sid)
     try:
         async with pool.acquire() as con:
             # nouveau déploiement : le certificat d'un rebond précédent est oublié
-            await _set(con, sid, rebond_cert=None, rebond_cert_refuse=None, rebond_cert_refuse_le=None)
-            await _progress(con, sid, 5, "Connexion à VMware Cloud Director", status="deploying")
+            await _etape(con, sid, rebond_cert=None, rebond_cert_refuse=None, rebond_cert_refuse_le=None)
+            await _progress(con, sid, 5, "Connexion à VMware Cloud Director")
         await vcd.login()
 
         # Nom de vApp DÉTERMINISTE (dérivé de l'id de session) : réutilisé à
@@ -78,6 +95,8 @@ async def deploy_session(row: asyncpg.Record) -> None:
         # enregistré lors d'une tentative précédente s'il existe.
         vapp_name = row["vapp_name"] or f"vapp-{_slug(lab_id)}-{_slug(row['user_upn'])}-{str(sid)[:8]}"
         async with pool.acquire() as con:
+            # nom écrit avant la création : si la réponse de VCD se perd, la destruction retrouve la vApp par son nom
+            await _etape(con, sid, vapp_name=vapp_name)
             await _progress(con, sid, 8, "Instanciation du template VCD")
 
         # instantiate() est IDEMPOTENT : il crée la vApp (cas nominal) ou, si une
@@ -86,8 +105,10 @@ async def deploy_session(row: asyncpg.Record) -> None:
         # a été supprimée hors-bande, une nouvelle est créée.
         inst = await vcd.instantiate(lab_id, vapp_name)
         async with pool.acquire() as con:
-            await _set(con, sid, vapp_id=inst["vapp_id"], vapp_href=inst["vapp_href"],
-                       vapp_name=inst["vapp_name"])
+            # adresse gardée même si la destruction vient d'être demandée : elle en a besoin
+            cree = await _set(con, sid, vapp_id=inst["vapp_id"], vapp_href=inst["vapp_href"],
+                              vapp_name=inst["vapp_name"])
+            await _etape(con, sid)
 
         # vApp fraîchement créée → suivre la tâche d'instanciation (deploy+powerOn).
         # vApp adoptée (reprise) → garantir son déploiement + sa mise sous tension,
@@ -128,9 +149,9 @@ async def deploy_session(row: asyncpg.Record) -> None:
             raise VcdError("IP du rebond non obtenue (DHCP) dans le délai imparti")
 
         async with pool.acquire() as con:
-            await _set(con, sid, rebond_ip=rebond_ip, rebond_user=settings.REBOND_RDP_USER,
-                       rebond_pwd_ref="env:KLAB_REBOND_RDP_PASSWORD", lease_end=lease_end,
-                       guac_connection_id=f"rdp:{sid}")
+            await _etape(con, sid, rebond_ip=rebond_ip, rebond_user=settings.REBOND_RDP_USER,
+                         rebond_pwd_ref="env:KLAB_REBOND_RDP_PASSWORD", lease_end=lease_end,
+                         guac_connection_id=f"rdp:{sid}")
             await _progress(con, sid, 90, "Création de la connexion Guacamole")
             await _populate_vm_access(con, sid, lab_id, rebond_ip)
         # Les VM doivent d'abord être « sous tension » (POWERED_ON) côté VCD. La barre
@@ -146,14 +167,20 @@ async def deploy_session(row: asyncpg.Record) -> None:
             raise VcdError("le bureau distant du rebond (RDP) ne répond pas dans le délai imparti")
         await _retenir_certificat(sid, rebond_ip)
         async with pool.acquire() as con:
-            await _progress(con, sid, 100, "Lab prêt", status="ready")
-            await _set(con, sid, ready_at=dt.datetime.now(dt.timezone.utc))
+            await _etape(con, sid, status="ready", progress=100, step="Lab prêt",
+                         ready_at=dt.datetime.now(dt.timezone.utc))
         _log(f"{sid} READY rebond={rebond_ip}")
+    except Annule:
+        _log(f"{sid} déploiement arrêté : destruction demandée")
+        if cree:                             # déjà dite détruite, mais la vApp existe : elle est à détruire
+            async with pool.acquire() as con:
+                await _set(con, sid, si="destroyed", status="destroying", destroyed_at=None)
     except Exception as e:  # noqa: BLE001
         _log(f"{sid} ERROR {e!r}")
         async with pool.acquire() as con:
-            await _set(con, sid, status="error", error=str(e)[:500])
+            await _set(con, sid, si="deploying", status="error", error=str(e)[:500])
     finally:
+        _deploying.discard(sid)
         await vcd.aclose()
 
 
@@ -332,44 +359,50 @@ async def _populate_vm_access(con, sid, lab_id: str, rebond_ip: str) -> None:
 # --------------------------------------------------------------------------- #
 #  Destruction d'une session
 # --------------------------------------------------------------------------- #
+async def _supprimer(vcd: VcdClient, sid, href: str, nom: str | None) -> None:
+    """Arrête puis supprime la vApp. Rend la main seulement si VCD l'a supprimée ou si une recherche confirme son absence."""
+    deadline = asyncio.get_event_loop().time() + settings.DEPLOY_TIMEOUT_S
+    while True:
+        try:
+            t = await vcd.undeploy(href)     # à chaque tour : une vApp encore en création refuse l'arrêt, puis s'allume
+            if t:
+                await _poll_task_quiet(vcd, t)
+        except VcdError as e:
+            _log(f"{sid} undeploy: {e}")
+        try:
+            t = await vcd.delete(href)
+            if t and await _poll_task_quiet(vcd, t) != "success" and not await vcd.vapp_absente(href, nom):
+                raise VcdError("VCD n'a pas supprimé la vApp : elle existe toujours")
+            return
+        except VcdError as e:
+            if e.code in (403, 404):
+                if await vcd.vapp_absente(href, nom):
+                    _log(f"{sid} delete: vApp déjà absente")
+                    return
+                raise
+            # « is busy » (400) ou 5xx tant que la vApp finit de s'arrêter : transitoire, on réessaie jusqu'au délai.
+            # Un autre 400 est permanent (ex. validation) : on laisse remonter.
+            occupee = e.code == 400 and "is busy" in str(e).lower()
+            if (occupee or (e.code or 0) >= 500) and asyncio.get_event_loop().time() < deadline:
+                await asyncio.sleep(settings.WORKER_POLL_S)
+                continue
+            raise
+
+
 async def destroy_session(row: asyncpg.Record) -> None:
     sid = row["id"]
     pool = db.pool()
     vcd = VcdClient()
     try:
-        href = row["vapp_href"]
-        if href:
+        async with pool.acquire() as con:    # relue : un déploiement a pu rendre l'adresse de sa vApp entre-temps
+            row = await con.fetchrow("SELECT * FROM lab_session WHERE id = $1", sid) or row
+        href, nom = row["vapp_href"], row["vapp_name"]
+        if href or nom:
             await vcd.login()
-            try:
-                t = await vcd.undeploy(href)
-                if t:
-                    await _poll_task_quiet(vcd, t)
-            except VcdError as e:
-                _log(f"{sid} undeploy: {e}")
-            # delete : la vApp peut rester brièvement `busy` après l'undeploy
-            # (VCD refuse alors avec un 400 « is busy »). On réessaie jusqu'à ce
-            # qu'elle soit réellement supprimée. Un 403/404 « does not exist »
-            # signifie qu'elle est déjà détruite → succès.
-            deadline = asyncio.get_event_loop().time() + settings.DEPLOY_TIMEOUT_S
-            while True:
-                try:
-                    t = await vcd.delete(href)
-                    if t:
-                        await _poll_task_quiet(vcd, t)
-                    break
-                except VcdError as e:
-                    msg = str(e).lower()
-                    if "does not exist" in msg or "404" in msg or "403" in msg:
-                        _log(f"{sid} delete: vApp déjà absente")
-                        break
-                    # VCD peut répondre 400 « is busy » OU 500 tant que la vApp finit
-                    # de s'arrêter/désallouer après l'undeploy : transitoire, on réessaie
-                    # dans la limite du deadline. Un 400 NON « busy » est permanent (ex.
-                    # validation) → on ne boucle pas 45 min dessus, on laisse remonter.
-                    if ("busy" in msg or "500" in msg) and asyncio.get_event_loop().time() < deadline:
-                        await asyncio.sleep(settings.WORKER_POLL_S)
-                        continue
-                    raise
+        if not href and nom:                 # création demandée à VCD, réponse jamais reçue
+            href = (await vcd.find_vapp_by_name(nom) or {}).get("vapp_href")
+        if href:
+            await _supprimer(vcd, sid, href, nom)
         async with pool.acquire() as con:
             await _set(con, sid, status="destroyed", error=None,
                        destroyed_at=dt.datetime.now(dt.timezone.utc), progress=0, step="Détruit")
@@ -383,7 +416,8 @@ async def destroy_session(row: asyncpg.Record) -> None:
         _destroying.discard(sid)
 
 
-async def _poll_task_quiet(vcd: VcdClient, task_href: str) -> None:
+async def _poll_task_quiet(vcd: VcdClient, task_href: str) -> str | None:
+    """État final de la tâche ; None : inconnu dans le délai."""
     deadline = asyncio.get_event_loop().time() + settings.DEPLOY_TIMEOUT_S
     while True:
         try:
@@ -392,13 +426,13 @@ async def _poll_task_quiet(vcd: VcdClient, task_href: str) -> None:
             # Erreur HTTP transitoire pendant le poll (5xx, coupure) : ne doit PAS
             # faire basculer toute la destruction en `error`. On réessaie jusqu'au deadline.
             if asyncio.get_event_loop().time() > deadline:
-                return
+                return None
             await asyncio.sleep(settings.WORKER_POLL_S)
             continue
         if st in ("success", "error", "aborted", "canceled"):
-            return
+            return st
         if asyncio.get_event_loop().time() > deadline:
-            return
+            return None
         await asyncio.sleep(settings.WORKER_POLL_S)
 
 
@@ -426,8 +460,8 @@ async def tick() -> None:
         return
     for row in to_destroy:
         sid = row["id"]
-        if sid in _destroying:
-            continue  # destruction déjà en vol : ne pas relancer (évite le double-traitement)
+        if sid in _destroying or sid in _deploying:
+            continue  # destruction déjà en vol : ne pas relancer ; déploiement en vol : il s'arrête à sa prochaine étape
         _destroying.add(sid)
         _spawn(destroy_session(row))
 
@@ -448,7 +482,7 @@ async def tick() -> None:
             )
         if upd and travaux.en_pause():       # annoncé (statut en base) PUIS pause relue : jamais commencé sans être vu
             async with pool.acquire() as con:
-                await _set(con, upd["id"], status="queued")
+                await _set(con, upd["id"], si="deploying", status="queued")
         elif upd:
             _spawn(deploy_session(upd))
 

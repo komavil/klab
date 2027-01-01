@@ -754,7 +754,7 @@ async def guac_token(sid: str, request: Request, user: auth.User = Depends(auth.
     # bascule ready -> running à la première ouverture
     if row["status"] == "ready":
         async with db.pool().acquire() as con:
-            await con.execute("UPDATE lab_session SET status='running', updated_at=now() WHERE id=$1", sid)
+            await con.execute("UPDATE lab_session SET status='running', updated_at=now() WHERE id=$1 AND status='ready'", sid)
     return {"token": token, "ws": settings.GUAC_TUNNEL_WS, "lib": settings.GUAC_LIB_URL,
             "thumb_interval_s": settings.THUMB_INTERVAL_S}
 
@@ -876,10 +876,11 @@ async def admin_destroy(sid: str, user: auth.User = Depends(auth.require_admin))
         row = await con.fetchrow("SELECT * FROM lab_session WHERE id=$1", sid)
         if not row:
             raise HTTPException(404, "session inconnue")
-        if row["status"] == "queued":
+        upd = None
+        if row["status"] == "queued":        # le worker a pu la prendre depuis la lecture
             upd = await con.fetchrow(
-                "UPDATE lab_session SET status='destroyed', destroyed_at=now() WHERE id=$1 RETURNING *", sid)
-        else:
+                "UPDATE lab_session SET status='destroyed', destroyed_at=now() WHERE id=$1 AND status='queued' RETURNING *", sid)
+        if upd is None:
             upd = await con.fetchrow(
                 "UPDATE lab_session SET status='destroying', updated_at=now() WHERE id=$1 RETURNING *", sid)
     return {"session": _row_public(upd)}
