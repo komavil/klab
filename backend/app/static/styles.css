@@ -235,3 +235,6 @@ textarea.input { padding: 8px 10px; line-height: 1.5; resize: vertical; }
   .lab-row { grid-template-columns: minmax(0, 1fr) auto; }
   .lab-row .lab-meta { display: none; }
 }
+.connexion-page { max-width: 640px; margin: 12vh auto 0; padding: 0 24px; }
+.connexion-page h1 { margin: 16px 0; }
+.connexion-page p { margin: 16px 0; }

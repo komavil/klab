@@ -28,7 +28,7 @@ MOTS = re.compile(r"[àâçéèêëîïôûùœÀÉÈÊÇ]|\b(?:le|la|les|un|une
                   r"|commutateur|pont|envoi|requise?|canal|objet|racine|baies|ressources|facteurs|plateforme|noms"
                   r"|interrompue?|manquante?|vague|sortie|correction|cible|collecte|au plus|commande|parmi|confirmation"
                   r"|restante?s?|restant\(s\)|constructeur)\b|\b[ldnsc]'|\S : |[«»]", re.I)
-TECHNIQUE = re.compile(r"\b(?:SELECT|UPDATE|INSERT|DELETE|CREATE)\b|\$\(|/dev/null|/etc/|^ AND |^<svg"
+TECHNIQUE = re.compile(r"\b(?:SELECT|UPDATE|INSERT|DELETE|CREATE)\b|\$\(|/dev/null|/etc/|^ AND |^<svg|^<!doctype html>"
                        r"|^(?:tr |p=|command -v|test -|for f in|if command)|SPDX|^# klab")
 SQL_ERREUR = re.compile(r"\berreur='((?:[^']|'')+)'")
 

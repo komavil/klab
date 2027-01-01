@@ -214,7 +214,7 @@ def _identite() -> dict:
 
 _communes = {e.id: e for e in Assistant.communes(
     "reseau", "heure", "dns", "syslog", "acces", "sauvegarde", "alertes", "maj",
-    routes={"reseau": "#/immuable", "heure": "#/immuable", "dns": "#/immuable", "syslog": "#/immuable",
+    routes={"syslog": "#/immuable",
             "acces": "#/access", "sauvegarde": "#/appbackup", "alertes": "#/alerts", "maj": "#/immuable"},
     verifier={"reseau": lambda: bool(_identite().get("interfaces")),       # posé au déploiement (OVF, DHCP ou installateur)
               "heure": lambda: bool(_identite().get("ntp")),
@@ -223,6 +223,11 @@ _communes = {e.id: e for e in Assistant.communes(
               "sauvegarde": lambda: bool(socle.sauvegarde.cfg()["planif"]["actif"]),
               "alertes": lambda: bool(socle.alertes.cfg().get("actif"))})}
 _communes["syslog"].facultative = True
+for _id, (_fr, _en) in {"reseau": ("Réseau", "Network"), "heure": ("Heure et fuseau horaire", "Time and time zone"),
+                        "dns": ("Réseau", "Network")}.items():
+    # réglés sur la console seulement : l'étape dit où, au lieu d'ouvrir une page où il n'y a rien à régler
+    _communes[_id].aide = {"fr": f"Se règle sur la console de la machine : menu « {_fr} », après connexion.",
+                           "en": f"Set on the machine's console: “{_en}” menu, after logging in."}
 socle.etapes_assistant([
     _communes["reseau"], _communes["heure"], _communes["dns"], _communes["syslog"], _communes["acces"],
     Etape("portail", {"fr": "Portail : connexion et VCD", "en": "Portal: sign-in and VCD"},

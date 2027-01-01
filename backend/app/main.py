@@ -29,7 +29,7 @@ from fastapi.staticfiles import StaticFiles
 
 from ksocle.appliance import travaux
 
-from . import auth, certificats, db, labstore, rebond, textes
+from . import auth, certificats, connexion, db, labstore, page_connexion, rebond, textes
 from .catalog import (
     build_catalog,
     invalidate_cache,
@@ -186,7 +186,7 @@ def _chemin_local(n: str) -> str:
 
 
 @app.get("/auth/login")
-async def auth_login(next: str = "/"):
+async def auth_login(request: Request, next: str = "/"):
     next = _chemin_local(next)
     if settings.DEV_AUTH:
         return RedirectResponse(next or "/")
@@ -194,7 +194,10 @@ async def auth_login(next: str = "/"):
         liaison = secrets.token_urlsafe(32)
         url = await asyncio.to_thread(auth.build_authorize_url, next or "/", liaison)
     except HTTPException as e:
-        raise HTTPException(502, f"OIDC indisponible: {e.detail}") from None
+        c = connexion.cfg()
+        a_regler = not c["emetteur"] or not c["client_id"]
+        return HTMLResponse(page_connexion.page(str(e.detail), a_regler, EDITION == "appliance", request.url.hostname),
+                            503 if a_regler else 502, headers={"Cache-Control": "no-store"})
     resp = RedirectResponse(url)
     resp.set_cookie(auth.COOKIE_LIAISON, liaison, max_age=600, httponly=True, secure=settings.COOKIE_SECURE, samesite="lax",
                     path="/auth")

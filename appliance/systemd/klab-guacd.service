@@ -14,6 +14,8 @@ Group=klab-guacd
 Environment=LD_LIBRARY_PATH=/opt/guacamole/lib
 Environment=LC_ALL=C.UTF-8
 Environment=HOME=/tmp
+# sonde de santé (« select rdp », puis fermeture) : un message d'erreur de guacd à chaque contrôle
+LogFilterPatterns=~Handshake failed, .connect. instruction was not received
 ExecStart=/opt/guacamole/sbin/guacd -b 127.0.0.1 -l 4822 -L info -f
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
 NoExecPaths=/

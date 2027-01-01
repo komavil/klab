@@ -3,7 +3,10 @@
 guacamole-lite est remplacé par un module qui garde son défaut : `connect` appelé même après un jeton refusé."""
 import json
 import shutil
+import signal
+import socket
 import subprocess
+import time
 from pathlib import Path
 
 import pytest
@@ -71,3 +74,30 @@ def test_jeton_refuse_rien_ne_part(tunnel):
     """Jeton expiré ou déjà servi : guacamole-lite appelait guacd quand même."""
     vus = tunnel({"connexion": BON, "jti": "a"}, {"connexion": BON, "jti": "a"}, {"connexion": BON, "duree": -1})
     assert vus[0]["envoye"] and [v["envoye"] for v in vus[1:]] == [None, None] and all(v["erreur"] for v in vus[1:])
+
+
+@pytest.mark.parametrize("signal_", [signal.SIGTERM, signal.SIGINT])
+@pytest.mark.parametrize("ouverte", [False, True], ids=["sans connexion", "connexion ouverte"])
+def test_arret_rapide(tunnel, tmp_path, signal_, ouverte):
+    """guacamole-lite prend SIGTERM et SIGINT sans quitter : l'arrêt durait 90 s, jusqu'au SIGKILL de systemd."""
+    (tmp_path / "node_modules/guacamole-lite/index.js").write_text(
+        "module.exports = class { constructor() { for (const s of ['SIGTERM', 'SIGINT']) process.on(s, () => {}); } };")
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+    with subprocess.Popen([shutil.which("node"), tmp_path / "server.js"], stdout=subprocess.PIPE, text=True,
+                          env={"KLAB_GUAC_SECRET": "x" * 32, "PORT": str(port), "HOST": "127.0.0.1"}) as p:
+        c = None
+        try:
+            assert "WS" in p.stdout.readline()
+            if ouverte:
+                c = socket.create_connection(("127.0.0.1", port), 5)
+                c.sendall(b"GET /guac/ws HTTP/1.1\r\nHost: x\r\n")          # jamais finie
+                time.sleep(0.2)
+            debut = time.monotonic()
+            p.send_signal(signal_)
+            assert p.wait(8) == 0 and time.monotonic() - debut < 6
+        finally:
+            p.kill()
+            if c:
+                c.close()

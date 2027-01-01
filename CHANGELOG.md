@@ -17,3 +17,5 @@ First public version.
 - **OVA, ISO, USB image or Docker**
 - **Restores and updates** never interrupted by a requested restart
 - **Console**: short home screen, one language at a time
+- **Sign-in not set up yet**: a page links to administration
+- **Shutdown and restart** in seconds

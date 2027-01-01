@@ -409,3 +409,5 @@ def test_assistant_lit_la_configuration_signee(env):
     assert isinstance(m.conf["syslog"], str) and m.conf["syslog"]
     etapes = {e.id: e for e in main._communes.values()}
     assert etapes["syslog"].verifier() and etapes["heure"].verifier() and etapes["dns"].verifier()
+    for i, menu in (("reseau", "Réseau"), ("heure", "Heure et fuseau horaire"), ("dns", "Réseau")):        # la page Système immuable n'y règle rien
+        assert etapes[i].route == "" and f"console de la machine : menu « {menu} »" in etapes[i].aide["fr"]

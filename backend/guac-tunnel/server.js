@@ -140,6 +140,16 @@ process.on('uncaughtException', (e) => { console.error('[guac-tunnel] uncaughtEx
 process.on('unhandledRejection', (e) => { console.error('[guac-tunnel] unhandledRejection', e); });
 server.on('error', (e) => { console.error('[guac-tunnel] server error', e); });
 
+// Arrêt : guacamole-lite ferme ses WebSocket sur ces signaux, mais le serveur HTTP gardait node ouvert (90 s, puis SIGKILL).
+// Connexions encore ouvertes après 2 s : coupées.
+for (const s of ['SIGTERM', 'SIGINT']) {
+  process.on(s, () => {
+    server.close(() => process.exit(0));
+    if (server.closeIdleConnections) server.closeIdleConnections();
+    setTimeout(() => process.exit(0), 2000);
+  });
+}
+
 const HOST = process.env.HOST || '0.0.0.0';   // appliance : 127.0.0.1 (derrière nginx)
 server.listen(PORT, HOST, () => {
   console.log(`[guac-tunnel] WS ${WS_PATH} → guacd ${GUACD_HOST}:${GUACD_PORT}, lib ${LIB_PATH}, port ${PORT}`);

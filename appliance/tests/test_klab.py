@@ -482,3 +482,24 @@ def test_insertions_avec_les_noms_des_colonnes():
 def test_reinitialisation_incomplete_ni_portail_ni_labs(u):
     """Comme le service commun : rien ne démarre avec les anciens comptes."""
     assert unite(f'klab-{u}.service')['Unit']['ConditionPathExists'] == '!/run/socle/conf/reinit.json'
+
+
+# ============================================================================================== arrêt et journal
+def test_arret_du_tunnel_borne():
+    assert '\nTimeoutStopSec=10s\n' in (SYSTEMD / 'klab-tunnel.service').read_text()
+
+
+def test_labs_absents_pas_un_echec_au_journal(k, monkeypatch):
+    """Fichier des labs jamais écrit : code 66 attendu, l'unité éphémère n'est pas « en échec »."""
+    from test_revue_securite import analyse_systemd_run
+    vus = []
+    monkeypatch.setattr(k.p.m, '_run', lambda cmd, *a: vus.append(cmd) or subprocess.CompletedProcess(cmd, 66, b'', b''))
+    assert k.p.lire_labs() is None and '--property=SuccessExitStatus=66' in vus[0]
+    assert not [x for x in k.p.commande(962, ['x']) if 'SuccessExitStatus' in x]
+    assert analyse_systemd_run(vus[0]) == ''
+
+
+def test_sonde_de_guacd_hors_du_journal():
+    motif = re.search(r'(?m)^LogFilterPatterns=~(.+)$', (SYSTEMD / 'klab-guacd.service').read_text())[1]
+    assert re.search(motif, 'guacd[1]: ERROR: Handshake failed, "connect" instruction was not received.')
+    assert not re.search(motif, 'guacd[1]: ERROR: Error connecting to RDP server')

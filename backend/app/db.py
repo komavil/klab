@@ -12,6 +12,8 @@ from .config import settings
 
 _pool: asyncpg.Pool | None = None
 
+VERROU_MIGRATIONS = 0x6B6C6162            # « klab » : une migration à la fois sur cette base
+
 MIGRATIONS_DIR = pathlib.Path(settings.BASE_DIR.parent / "migrations")
 
 
@@ -41,27 +43,33 @@ def pool() -> asyncpg.Pool:
 
 
 async def apply_migrations() -> list[str]:
-    """Applique les fichiers migrations/*.sql non encore appliqués (idempotent)."""
+    """Applique les fichiers migrations/*.sql non encore appliqués (idempotent). Portail et worker démarrent ensemble : le second attend
+    que le premier ait fini."""
     p = await connect()
-    applied: list[str] = []
     async with p.acquire() as con:
-        await con.execute(
-            """
-            CREATE TABLE IF NOT EXISTS schema_migrations (
-                filename   text PRIMARY KEY,
-                applied_at timestamptz NOT NULL DEFAULT now()
-            )
-            """
+        await con.execute("SELECT pg_advisory_lock($1)", VERROU_MIGRATIONS, timeout=300)
+        return await _migrer(con)            # verrou rendu avec la connexion (asyncpg : pg_advisory_unlock_all), même en erreur
+
+
+async def _migrer(con) -> list[str]:
+    applied: list[str] = []
+    await con.execute(
+        """
+        CREATE TABLE IF NOT EXISTS schema_migrations (
+            filename   text PRIMARY KEY,
+            applied_at timestamptz NOT NULL DEFAULT now()
         )
-        done = {r["filename"] for r in await con.fetch("SELECT filename FROM schema_migrations")}
-        for sql_file in sorted(MIGRATIONS_DIR.glob("*.sql")):
-            if sql_file.name in done:
-                continue
-            sql = sql_file.read_text(encoding="utf-8")
-            async with con.transaction():
-                await con.execute(sql)
-                await con.execute(
-                    "INSERT INTO schema_migrations(filename) VALUES ($1)", sql_file.name
-                )
-            applied.append(sql_file.name)
+        """
+    )
+    done = {r["filename"] for r in await con.fetch("SELECT filename FROM schema_migrations")}
+    for sql_file in sorted(MIGRATIONS_DIR.glob("*.sql")):
+        if sql_file.name in done:
+            continue
+        sql = sql_file.read_text(encoding="utf-8")
+        async with con.transaction():
+            await con.execute(sql)
+            await con.execute(
+                "INSERT INTO schema_migrations(filename) VALUES ($1)", sql_file.name
+            )
+        applied.append(sql_file.name)
     return applied
