@@ -2,6 +2,10 @@
 
 **Des labs VMware Cloud Director à la demande** : choisir un lab, utiliser son bureau dans le navigateur. Version alpha. *[English](README.md)*
 
+| Catalogue de labs | Lab en cours |
+|---|---|
+| ![Catalogue de labs](docs/images/catalog-fr-dark.png) | ![Lab en cours](docs/images/lab-fr-dark.png) |
+
 ## Télécharger
 
 [Dernière version](https://github.com/komavil/klab/releases)

@@ -2,6 +2,10 @@
 
 **VMware Cloud Director labs on demand**: pick a lab, use its desktop in the browser. Alpha version. *[Français](README.fr.md)*
 
+| Lab catalog | Running lab |
+|---|---|
+| ![Lab catalog](docs/images/catalog-en-dark.png) | ![Running lab](docs/images/lab-en-dark.png) |
+
 ## Download
 
 [Latest release](https://github.com/komavil/klab/releases)
